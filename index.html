@@ -202,7 +202,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .seg{display:flex;background:var(--soft);border-radius:10px;padding:3px;margin-bottom:12px}
 .seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px;font-weight:600;font-size:15px}
 .seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.2)}
-.sug{margin:-4px 0 10px;border:1px solid var(--edge);border-radius:10px;overflow:hidden;background:var(--card)}
+.sug{margin:-4px 0 10px;border:1px solid var(--edge);border-radius:10px;overflow-x:hidden;overflow-y:auto;max-height:min(42vh,340px);-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--card)}
 .sug button{display:flex;width:100%;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;color:var(--ink)}
 .sug button:last-child{border-bottom:0}
 .sug button:active{background:rgba(121,166,0,.15)}
@@ -805,7 +805,7 @@ function fillSheet(f){
   syncColor();
   selClient='';hideSug();$('hist').hidden=true;
   setMode(f.mode||'appt');syncChips();
-  if(f.name&&f.mode!=='block'){const c=matchClients(f.name).find(x=>nrm(x.name)===nrm(f.name));if(c){selClient=c.id;drawHist()}}
+  if(f.name&&f.mode!=='block'){const c=matchClients(f.name,9999).find(x=>nrm(x.name)===nrm(f.name));if(c){selClient=c.id;drawHist()}}
 }
 function readSheet(){return{mode,id:editId,color:curHex,alpha:curAlpha,date:$('fDate').value,stylist:$('fSty').value,start:+$('fStart').value,dur:+$('fDur').value,ph:$('fSplit').checked?[+$('pA').value,+$('pW').value,+$('pF').value]:null,
   name:$('fName').value,phone:$('fPhone').value,service:$('fSvc').value,price:$('fPrice').value,notes:$('fNotes').value,label:$('fLabel').value,done:$('fDone').checked,noText:$('fNoText').checked}}
@@ -851,25 +851,25 @@ async function deleteSheet(){
 }
 
 /* ---------- clients: suggestions, memory, usual time ---------- */
-const nrm=s=>String(s||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const nrm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const digs=s=>String(s||'').replace(/\D/g,'');
 let selClient='';
 function myClients(){const st=$('fSty').value;return [...Store.clients.values()].filter(c=>c.stylist===st)}
-function matchClients(q){
+function matchClients(q,lim=8){
   const t=nrm(q).split(' ').filter(Boolean),d=digs(q);
   if(!t.length&&d.length<3)return[];
   const out=[];
   for(const c of myClients()){
     const n=nrm(c.name),words=n.split(' ');let sc=99;
     if(t.length){
-      if(n.startsWith(nrm(q)))sc=0;
+      if(n.startsWith(nrm(q)))sc=words[0]===t[0]?-1:0;
       else if(t.every(x=>words.some(w=>w.startsWith(x))))sc=1;
       else if(t.every(x=>n.includes(x)))sc=2;
     }
     if(sc===99&&d.length>=3&&digs(c.phone).includes(d))sc=2;
     if(sc<99)out.push([sc,c]);
   }
-  return out.sort((a,b)=>a[0]-b[0]||(b[1].updated||0)-(a[1].updated||0)||(a[1].name<b[1].name?-1:1)).slice(0,5).map(x=>x[1]);
+  return out.sort((a,b)=>a[0]-b[0]||(b[1].updated||0)-(a[1].updated||0)||(nrm(a[1].name)<nrm(b[1].name)?-1:1)).slice(0,lim).map(x=>x[1]);
 }
 function hideSug(){$('sug').hidden=true}
 function showSug(){
