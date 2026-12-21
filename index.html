@@ -15,9 +15,9 @@
 <meta name="claude:search" content="A paper-planner style appointment book for a hair salon, with day and week views and a dark mode. Scroll a day page from 8 AM to 8 PM in 15-minute rows, swipe left or right to turn to another day, tap a time to add a booking and long-press a booking to edit it. Looks like a spiral-bound at-a-glance day planner with handwritten names, circled start times and a slash when done.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--sans:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--ink:#2a2b2b;--paper:#fbfbf8;--band:#c4c8c6;--line:#c9ccca;--hour:#6e7271;--g:#79A600;--gd:#5f8200;color-scheme:light;
+:root{--sans:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--ink:#2a2b2b;--paper:#fbfbf8;--band:#c4c8c6;--line:#c9ccca;--hour:#6e7271;--g:#79A600;--gd:#5f8200;color-scheme:light;
 --bg:#d8d5cb;--bar:#efede6;--bl:#b9b6aa;--muted:#6b6b63;--card:#fff;--soft:#efede6;--edge:var(--edge);--tl:#686c6b;--t2:#333;--t3:#3d3d3a;--t4:#55554f;--faint:#a3a39c;--ring:#1c1c1c;--ring2:#555;--spine:#8d918f;--stripe:rgba(0,0,0,.2);--hatch:rgba(0,0,0,.055);--hatch2:rgba(0,0,0,.045);--blkline:rgba(50,50,50,.55);--warn:#5b6b2a}
 html[data-theme="dark"]{--ink:#f2f2ee;--paper:#000;--band:#0d0f0e;--line:#1c201f;--hour:#6f7774;color-scheme:dark;
 --bg:#000;--bar:#050606;--bl:#1c201f;--muted:#9aa09b;--card:#121413;--soft:#0f1110;--edge:#2a2f2d;--tl:#9aa09d;--t2:#e8e8e2;--t3:#dcdcd6;--t4:#bcbeb8;--faint:#6b706c;--ring:#9ea3a1;--ring2:#555a58;--spine:#262b29;--stripe:rgba(255,255,255,.28);--hatch:rgba(255,255,255,.07);--hatch2:rgba(255,255,255,.04);--blkline:rgba(225,225,220,.5);--warn:#b5cc6a}
@@ -25,7 +25,7 @@ html[data-theme="dark"] .ap{filter:brightness(1.12)}
 #pages,.ap,.blk,.pv{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 input,textarea,select{-webkit-user-select:text;user-select:text}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-synthesis:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:var(--sans);font-synthesis:none}
 button{font:inherit;color:inherit;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .app{height:100dvh;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
@@ -62,7 +62,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .scroll{position:absolute;inset:0;left:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
 .ms{display:flex;gap:10px;justify-content:center;width:100%;border:0;background:var(--paper);padding:8px 8px 6px;text-align:left}
 .mm{flex:1;max-width:128px;pointer-events:none}
-.mt{font-family:Marcellus,Optima,Candara,Georgia,serif;font-weight:400;font-size:9px;text-align:center;letter-spacing:.1em;margin-bottom:1px}
+.mt{font-family:var(--sans);font-weight:400;font-size:9px;text-align:center;letter-spacing:.1em;margin-bottom:1px}
 .mm.cur .mt{background:var(--ink);color:var(--paper)}
 .mg{display:grid;grid-template-columns:repeat(7,1fr);font-size:8px;line-height:1.4;text-align:center}
 .mg i{font-style:normal}
@@ -91,7 +91,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .nav{flex:none;width:36px;height:38px;border:0;background:none;font-size:26px;line-height:1;color:var(--ink);padding:0 0 3px}
 .nav.sp{visibility:hidden}
 .dc{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:space-between;padding:0 4px}
-.dt{font-family:Marcellus,Optima,Candara,Georgia,serif;font-weight:400;letter-spacing:.08em;font-size:16px;text-transform:uppercase;white-space:nowrap}
+.dt{font-family:var(--sans);font-weight:600;letter-spacing:.04em;font-size:15px;text-transform:uppercase;white-space:nowrap}
 .dt b{font-weight:400}
 .dn{font-size:11px;color:var(--muted);white-space:nowrap}
 .grid{position:relative}
@@ -103,7 +103,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .circ{position:absolute;left:5px;width:34px;height:calc(var(--row,34px)*.8);border:2px solid var(--ink);border-radius:52% 48% 50% 50%/56% 44% 56% 44%;transform:rotate(-5deg);z-index:2;pointer-events:none;opacity:.85}
 .ap,.blk{position:absolute;left:48px;right:6px;z-index:3;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer;transition:transform .15s,background .15s}
 .ap.pr,.blk.pr{transform:scale(.985);background:rgba(121,166,0,.18)}
-.ap{font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;border-left:4px solid #999;padding-left:7px;border-radius:3px;overflow:hidden}
+.ap{font-family:var(--sans);border-left:4px solid #999;padding-left:7px;border-radius:3px;overflow:hidden}
 .swc{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
 .swc button{width:32px;height:32px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1px var(--edge);padding:0}
 .swc button.on{box-shadow:0 0 0 3px var(--ink)}
@@ -114,19 +114,19 @@ button{font:inherit;color:inherit;cursor:pointer}
 .f .alp input{flex:1;padding:0;border:0;accent-color:var(--g);height:28px;min-width:0}
 .prev{margin-top:8px;height:46px;border-radius:8px;border:1px solid var(--edge);font:500 18px var(--sans);display:flex;align-items:center;padding-left:12px;color:var(--ink);text-transform:none;letter-spacing:0}
 .l1{font-family:var(--sans);font-size:clamp(11px,calc(var(--row,34px)*.5),17px);line-height:var(--row,34px);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:36px}
-.l1 .sv{font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:clamp(9px,calc(var(--row,34px)*.38),13px);font-weight:500;letter-spacing:0;margin-left:8px;color:var(--t3)}
+.l1 .sv{font-family:var(--sans);font-size:clamp(9px,calc(var(--row,34px)*.38),13px);font-weight:500;letter-spacing:0;margin-left:8px;color:var(--t3)}
 .l2{font-size:clamp(9px,calc(var(--row,34px)*.38),13px);line-height:calc(var(--row,34px)*.76);color:var(--t2);margin-top:calc(var(--row,34px)*-.12);letter-spacing:.02em}
 .l3{font-size:clamp(9px,calc(var(--row,34px)*.35),12px);line-height:calc(var(--row,34px)*.6);color:var(--t4);font-weight:400;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .pr2{position:absolute;right:34px;top:calc(var(--row,34px)*.26);font-size:clamp(8.5px,calc(var(--row,34px)*.35),12px);color:var(--muted);font-weight:600}
-.smp{position:absolute;right:34px;bottom:1px;font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.smp{position:absolute;right:34px;bottom:1px;font-family:var(--sans);font-size:8px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
 .slash{position:absolute;right:4px;top:1px;width:calc(var(--row,34px)*.7);height:calc(var(--row,34px)*1.05);color:var(--ink)}
 .ap.dn .nm{opacity:.75}
 .blk{background:repeating-linear-gradient(135deg,var(--hatch) 0 6px,transparent 6px 12px);border-radius:3px}
 .blk::before{content:"";position:absolute;left:50%;top:5px;bottom:5px;border-left:2px solid var(--blkline);border-radius:2px;transform:rotate(.6deg)}
-.blk span{position:absolute;left:8px;top:2px;font-family:Marcellus,Optima,Candara,Georgia,serif;font-size:clamp(10px,calc(var(--row,34px)*.47),16px);color:var(--t4);line-height:calc(var(--row,34px)*.9)}
+.blk span{position:absolute;left:8px;top:2px;font-family:var(--sans);font-size:clamp(10px,calc(var(--row,34px)*.47),16px);color:var(--t4);line-height:calc(var(--row,34px)*.9)}
 .cl{position:absolute;inset:0;z-index:0;pointer-events:none;background:var(--hatch2)}
 .cltag{font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);border:1px solid var(--bl);border-radius:20px;padding:2px 8px;align-self:center}
-.cl span{position:absolute;left:58px;top:90px;font-family:Marcellus,Optima,Candara,Georgia,serif;font-size:22px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);transform:rotate(-5deg)}
+.cl span{position:absolute;left:58px;top:90px;font-family:var(--sans);font-size:22px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);transform:rotate(-5deg)}
 .now{position:absolute;left:44px;right:0;height:0;border-top:2px solid #d0443a;z-index:4;pointer-events:none}
 .now::before{content:"";position:absolute;left:-5px;top:-5px;width:8px;height:8px;border-radius:50%;background:#d0443a}
 .vseg{flex:none;display:inline-flex;border:1px solid var(--bl);border-radius:999px;overflow:hidden;background:var(--card)}
@@ -138,7 +138,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .wgut{width:26px;flex:none}
 .wdh{flex:1;min-width:0;border:0;background:none;padding:3px 0 5px;color:var(--ink);display:flex;flex-direction:column;align-items:center;gap:1px}
 .wdh span{font-size:10px;letter-spacing:.08em;color:var(--muted);font-weight:600}
-.wdh b{font-family:Marcellus,Optima,Candara,Georgia,serif;font-weight:400;font-size:18px;width:30px;height:30px;line-height:30px;border-radius:50%;text-align:center}
+.wdh b{font-family:var(--sans);font-weight:400;font-size:18px;width:30px;height:30px;line-height:30px;border-radius:50%;text-align:center}
 .wdh.td b{background:var(--g);color:#fff}
 .wdh.sel:not(.td) b{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .wdh.cld{opacity:.6}
@@ -170,7 +170,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sh{width:100%;max-width:560px;max-height:92dvh;overflow-y:auto;background:var(--card);border-radius:18px 18px 0 0;padding:14px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -6px 24px rgba(0,0,0,.25);animation:up .22s ease}
 @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 .sh-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
-.sh-h h2{margin:0;font-family:Marcellus,Optima,Candara,Georgia,serif;font-weight:400;font-size:22px;letter-spacing:.02em}
+.sh-h h2{margin:0;font-family:var(--sans);font-weight:400;font-size:22px;letter-spacing:.02em}
 .x{border:0;background:var(--soft);border-radius:50%;width:34px;height:34px;font-size:16px}
 .seg{display:flex;background:var(--soft);border-radius:10px;padding:3px;margin-bottom:12px}
 .seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px;font-weight:600;font-size:15px}
@@ -187,7 +187,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hist button i{font-style:normal;color:var(--muted)}
 .hist .tp{font-size:11px;color:var(--muted);margin-top:3px}
 .rdt{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
-.rdd{font-family:Marcellus,Optima,Candara,Georgia,serif;font-size:20px;letter-spacing:.04em;text-transform:uppercase;text-align:center}
+.rdd{font-family:var(--sans);font-size:20px;letter-spacing:.04em;text-transform:uppercase;text-align:center}
 .rr{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
 .rr .who{flex:1;min-width:0}
 .rr .who b{display:block;font-family:var(--sans);font-weight:500;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -201,7 +201,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .fg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 .f{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase;min-width:0;margin-bottom:10px}
 .fg .f{margin-bottom:0}
-.f input,.f select,.f textarea{font:400 17px "DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;text-transform:none;letter-spacing:0;color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:10px;background:var(--card);width:100%;min-width:0}
+.f input,.f select,.f textarea{font:400 17px var(--sans);text-transform:none;letter-spacing:0;color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:10px;background:var(--card);width:100%;min-width:0}
 .f textarea{min-height:76px;resize:vertical}
 .cs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .cs button{border:1px solid var(--edge);background:var(--soft);border-radius:999px;padding:5px 12px;font-weight:600;font-size:14px}
@@ -220,14 +220,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 .pv p{margin:3px 0;font-size:16px}
 .pv .acts{margin-top:12px}
 .pk-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.pk-h b{font-family:Marcellus,Optima,Candara,Georgia,serif;font-weight:400;font-size:19px;letter-spacing:.08em;text-transform:uppercase}
+.pk-h b{font-family:var(--sans);font-weight:400;font-size:19px;letter-spacing:.08em;text-transform:uppercase}
 .pkg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
 .pkg .w{font-size:12px;font-weight:700;color:var(--muted);padding:4px 0}
 .pkg button{border:0;background:none;border-radius:50%;aspect-ratio:1;font-size:17px;padding:0}
 .pkg button.td{box-shadow:inset 0 0 0 2px var(--ink)}
 .pkg button.sel{background:var(--g);color:#fff;font-weight:700}
 .mnl{display:flex;gap:8px;margin-bottom:12px}
-.mnl input{flex:1;font:400 17px "DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;border:1px solid var(--edge);border-radius:10px;padding:10px;min-width:0}
+.mnl input{flex:1;font:400 17px var(--sans);border:1px solid var(--edge);border-radius:10px;padding:10px;min-width:0}
 .mnl button,.mb{border:1px solid var(--edge);background:var(--card);border-radius:10px;padding:10px 14px;font-weight:700}
 .mb{display:block;width:100%;text-align:left;margin-bottom:8px;font-weight:600}
 .hint{font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.35}
