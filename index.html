@@ -114,7 +114,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .f .alp input{flex:1;padding:0;border:0;accent-color:var(--g);height:28px;min-width:0}
 .prev{margin-top:8px;height:46px;border-radius:8px;border:1px solid var(--edge);font:500 18px var(--sans);display:flex;align-items:center;padding-left:12px;color:var(--ink);text-transform:none;letter-spacing:0}
 .l1{font-family:var(--sans);font-size:clamp(11px,calc(var(--row,34px)*.5),17px);line-height:var(--row,34px);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:36px}
-.l1 .sv{font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:clamp(8.5px,calc(var(--row,34px)*.35),12px);font-weight:600;letter-spacing:.06em;margin-left:8px;color:var(--t3)}
+.l1 .sv{font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:clamp(9px,calc(var(--row,34px)*.38),13px);font-weight:500;letter-spacing:0;margin-left:8px;color:var(--t3)}
 .l2{font-size:clamp(9px,calc(var(--row,34px)*.38),13px);line-height:calc(var(--row,34px)*.76);color:var(--t2);margin-top:calc(var(--row,34px)*-.12);letter-spacing:.02em}
 .l3{font-size:clamp(9px,calc(var(--row,34px)*.35),12px);line-height:calc(var(--row,34px)*.6);color:var(--t4);font-weight:400;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .pr2{position:absolute;right:34px;top:calc(var(--row,34px)*.26);font-size:clamp(8.5px,calc(var(--row,34px)*.35),12px);color:var(--muted);font-weight:600}
@@ -265,7 +265,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div class="sug" id="sug" hidden></div>
     <div class="hist" id="hist" hidden></div>
     <label class="f">Phone<input id="fPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="714-555-0100"></label>
-    <div class="f">Service<input id="fSvc" autocomplete="off" autocapitalize="characters" placeholder="HC, COL…"><div class="cs" id="svcs"></div></div>
+    <div class="f">Service<input id="fSvc" autocomplete="off" autocapitalize="words" placeholder="Haircut, Base color…"><div class="cs" id="svcs"></div></div>
     <label class="f">Price<input id="fPrice" inputmode="decimal" autocomplete="off" placeholder="$"></label>
     <label class="f">Notes / formula<textarea id="fNotes" placeholder="Color formula, preferences, reminders"></textarea></label>
     <label class="ck"><input type="checkbox" id="fNoText"> Don’t send this client reminder texts</label>
@@ -352,6 +352,8 @@ const DEFMENU=[
  {n:'Balayage',a:'BAL',t:[60,60,60]},
  {n:'Color + partial highlights',a:'COL+WV',t:[45,30,45]},
  {n:'Color + full highlights',a:'COL+FWV',t:[45,30,45]}];
+const svFind=v=>{v=String(v||'').trim().toUpperCase();return v?MENU.find(m=>m.a.toUpperCase()===v||m.n.toUpperCase()===v):null};
+const svName=v=>{const d=svFind(v);return d?d.n:String(v||'')};
 const PAL=[[121,166,0],[246,208,0],[232,67,147],[47,143,216],[240,140,30],[160,90,210],[24,169,153],[220,70,60]];
 const hex2rgb=s=>{const m=/^#?([0-9a-f]{6})$/i.exec(s||'');if(!m)return null;const n=parseInt(m[1],16);return[n>>16&255,n>>8&255,n&255]};
 const rgb2hex=r=>'#'+r.map(v=>v.toString(16).padStart(2,'0')).join('');
@@ -506,11 +508,11 @@ function apptHTML(a,info,wk){
   if(wk){
     const fn=String(a.name||'').trim().split(/\s+/)[0];
     return `<div class="ap wk${h<19?' sm':''}${a.done?' dn':''}${info.depth?' lay':''}" data-id="${esc(a.id)}" style="top:${top}px;height:${h}px;background:${bg};border-left-color:${rgbaC(info.c,1)}">`+
-     `<span class="wn">${esc(fn)}</span>${a.service&&h>=WROW*2?`<span class="ws">${esc(a.service)}</span>`:''}${slash}</div>`;
+     `<span class="wn">${esc(fn)}</span>${a.service&&h>=WROW*2?`<span class="ws">${esc(svName(a.service))}</span>`:''}${slash}</div>`;
   }
   return `<i class="circ" style="top:${top+RH*.1}px"></i>`+
    `<div class="ap${a.done?' dn':''}${info.depth?' lay':''}" data-id="${esc(a.id)}" style="top:${top}px;height:${h}px;left:48px;background:${bg};border-left-color:${rgbaC(info.c,1)}">`+
-   `<div class="l1"><span class="nm">${esc(a.name)}</span>${a.service?`<span class="sv">${esc(a.service)}</span>`:''}</div>`+
+   `<div class="l1"><span class="nm">${esc(a.name)}</span>${a.service?`<span class="sv">${esc(svName(a.service))}</span>`:''}</div>`+
    (a.phone&&h>=ROW*1.9?`<div class="l2">${esc(a.phone)}</div>`:'')+
    (a.notes&&h>=ROW*3?`<div class="l3">${esc(a.notes)}</div>`:'')+
    (a.price?`<span class="pr2">${esc(/^\d/.test(a.price)?'$'+a.price:a.price)}</span>`:'')+
@@ -632,7 +634,7 @@ function autoColor(){if(!colorTouched&&!editId&&mode==='appt'){curHex=newColorFo
 function setMode(m){mode=m;if(m==='block'){hideSug();$('hist').hidden=true}if(!colorTouched&&!editId){if(m==='block'){curHex=GRAY;curAlpha=.25}else{curHex=newColorFor($('fDate').value,$('fSty').value);curAlpha=lastAlpha()}syncColor()}
   $('mAp').classList.toggle('on',m==='appt');$('mBl').classList.toggle('on',m==='block');$('apF').hidden=m!=='appt';$('blF').hidden=m!=='block';titleSheet();checkConflict()}
 function titleSheet(){$('shT').textContent=mode==='block'?(editId?'Edit blocked time':'Block off time'):(editId?'Edit appointment':'New appointment')}
-function buildChips(){$('svcs').innerHTML=MENU.map(m=>`<button type="button" data-s="${esc(m.a)}">${esc(m.n)}</button>`).join('');syncChips()}
+function buildChips(){$('svcs').innerHTML=MENU.map(m=>`<button type="button" data-s="${esc(m.n)}">${esc(m.n)}</button>`).join('');syncChips()}
 const PHV=[0,15,30,45,60,75,90,105,120,150,180];
 function buildPh(){const o=PHV.map(n=>`<option value="${n}">${n?n+' min':'—'}</option>`).join('');for(const i of ['pA','pW','pF'])$(i).innerHTML=o}
 function setSel(s,n){if(![...s.options].some(o=>+o.value===n))s.add(new Option(n?n+' min':'—',n));s.value=String(n)}
@@ -643,15 +645,15 @@ function setPh(ph){
 }
 function phChanged(){setDur(+$('pA').value+ +$('pW').value+ +$('pF').value);checkConflict()}
 function applyService(ab){
-  const d=MENU.find(m=>m.a.toUpperCase()===ab.toUpperCase());if(!d)return;
+  const d=svFind(ab);if(!d)return;
   const[A,W,F]=d.t;if(W>0||F>0)setPh([A,W,F]);else{setPh(null);setDur(A)}checkConflict()
 }
-function syncChips(){const v=$('fSvc').value.trim().toUpperCase();document.querySelectorAll('#svcs button').forEach(b=>b.classList.toggle('on',b.dataset.s.toUpperCase()===v))}
+function syncChips(){const d=svFind($('fSvc').value);document.querySelectorAll('#svcs button').forEach(b=>b.classList.toggle('on',!!d&&b.dataset.s.toUpperCase()===d.n.toUpperCase()))}
 function fillSheet(f){
   $('fSty').innerHTML=S.stylists.concat(S.stylists.includes(f.stylist)?[]:[f.stylist]).map(n=>`<option>${esc(n)}</option>`).join('');
   editId=f.id||'';armed=false;$('bDel').classList.remove('arm');$('bDel').textContent='Delete';$('bDel').hidden=!editId;
   $('fDate').value=f.date;$('fSty').value=f.stylist;$('fStart').value=String(f.start);setDur(f.dur);setPh(f.ph||null);
-  $('fName').value=f.name||'';$('fPhone').value=f.phone||'';$('fSvc').value=f.service||'';$('fPrice').value=f.price||'';
+  $('fName').value=f.name||'';$('fPhone').value=f.phone||'';$('fSvc').value=svName(f.service);$('fPrice').value=f.price||'';
   $('fNotes').value=f.notes||'';$('fLabel').value=f.label||'';$('fDone').checked=!!f.done;$('fNoText').checked=!!f.noText;
   colorTouched=f.color!=null;
   curHex=f.color!=null?rgb2hex(toRGB(f.color,0)):(f.mode==='block'?GRAY:newColorFor(f.date,f.stylist));
@@ -730,16 +732,16 @@ function showSug(){
   if(mode!=='appt'||selClient){hideSug();return}
   const m=matchClients($('fName').value);
   if(!m.length){hideSug();return}
-  $('sug').innerHTML=m.map(c=>`<button type="button" data-c="${esc(c.id)}"><b>${esc(c.name)}</b><small>${esc([c.phone,c.service].filter(Boolean).join(' · '))}</small></button>`).join('');
+  $('sug').innerHTML=m.map(c=>`<button type="button" data-c="${esc(c.id)}"><b>${esc(c.name)}</b><small>${esc([c.phone,svName(c.service)].filter(Boolean).join(' · '))}</small></button>`).join('');
   $('sug').hidden=false;
 }
 function drawHist(){
   const c=Store.clients.get(selClient),el=$('hist');
   if(!c){el.hidden=true;return}
   const v=(c.visits||[]).slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,3);
-  const us=c.start!=null?`Usually ${fmtT(c.start)} · ${durL(c.dur||30)}${c.service?' · '+esc(c.service):''}`:'';
+  const us=c.start!=null?`Usually ${fmtT(c.start)} · ${durL(c.dur||30)}${c.service?' · '+esc(svName(c.service)):''}`:'';
   el.innerHTML=(us?`<div class="us">${us}</div>`:'')+
-    v.map(x=>{const d=parse(x.date);return `<button type="button" data-n="${esc(x.notes||'')}"><i>${MON[d.getMonth()]} ${d.getDate()}</i> ${esc(x.service||'')}${x.notes?' — '+esc(x.notes.length>70?x.notes.slice(0,70)+'…':x.notes):''}</button>`}).join('')+
+    v.map(x=>{const d=parse(x.date);return `<button type="button" data-n="${esc(x.notes||'')}"><i>${MON[d.getMonth()]} ${d.getDate()}</i> ${esc(svName(x.service))}${x.notes?' — '+esc(x.notes.length>70?x.notes.slice(0,70)+'…':x.notes):''}</button>`}).join('')+
     (v.some(x=>x.notes)?'<div class="tp">Tap a past visit to copy its notes</div>':'');
   el.hidden=!(us||v.length);
 }
@@ -748,7 +750,7 @@ function pickClient(id){
   selClient=id;
   $('fName').value=c.name;$('fPhone').value=c.phone||'';
   if(!editId){
-    $('fSvc').value=c.service||'';$('fPrice').value=c.price||'';$('fNotes').value=c.notes||'';$('fNoText').checked=!!c.noText;
+    $('fSvc').value=svName(c.service);$('fPrice').value=c.price||'';$('fNotes').value=c.notes||'';$('fNoText').checked=!!c.noText;
     if(c.ph)setPh(c.ph);else{setPh(null);if(c.dur)setDur(c.dur)}
     if(c.start!=null&&c.start>=START&&c.start<END)$('fStart').value=String(c.start);
     syncChips();autoColor();
@@ -790,7 +792,7 @@ const DAYL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturda
 function remMsg(a){
   const d=parse(a.date),t=todayIso(),when=a.date===t?'today':a.date===addDays(t,1)?'tomorrow':`${DAYL[d.getDay()]}, ${MON[d.getMonth()][0]+MON[d.getMonth()].slice(1).toLowerCase()} ${d.getDate()}`;
   const first=String(a.name||'').trim().split(/\s+/)[0]||'there';
-  const v={first,when,time:fmtT(a.start).replace(':00 ',' '),day:DAYL[d.getDay()],date:`${MON[d.getMonth()][0]+MON[d.getMonth()].slice(1).toLowerCase()} ${d.getDate()}`,service:a.service||'',stylist:a.stylist||S.stylist};
+  const v={first,when,time:fmtT(a.start).replace(':00 ',' '),day:DAYL[d.getDay()],date:`${MON[d.getMonth()][0]+MON[d.getMonth()].slice(1).toLowerCase()} ${d.getDate()}`,service:svName(a.service),stylist:a.stylist||S.stylist};
   return remTpl.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m);
 }
 function smsHref(a){
@@ -812,7 +814,7 @@ async function drawReminders(){
   R.list=list.filter(a=>a.kind!=='block'&&a.stylist===S.stylist).sort((a,b)=>a.start-b.start);
   $('rmL').innerHTML=R.list.length?R.list.map(a=>{
     const ok=digs(a.phone).length>=7&&!a.noText;
-    return `<div class="rr" data-id="${esc(a.id)}"><div class="who"><b>${esc(a.name)}</b><small>${fmtT(a.start)}${a.service?' · '+esc(a.service):''} · ${ok?esc(a.phone):(a.noText?'texts off':'no phone saved')}${a.reminded?' · ✓ texted':''}</small></div>`+
+    return `<div class="rr" data-id="${esc(a.id)}"><div class="who"><b>${esc(a.name)}</b><small>${fmtT(a.start)}${a.service?' · '+esc(svName(a.service)):''} · ${ok?esc(a.phone):(a.noText?'texts off':'no phone saved')}${a.reminded?' · ✓ texted':''}</small></div>`+
       `<button class="cp" data-cp="${esc(a.id)}">Copy</button>`+
       `<a class="tx${ok?'':' off'}${a.reminded?' done':''}" data-tx="${esc(a.id)}" href="${ok?esc(smsHref(a)):'#'}">${a.reminded?'Text again':'Text'}</a></div>`;
   }).join(''):'<p class="hint">No appointments for '+esc(S.stylist)+' on this day.</p>';
@@ -845,7 +847,7 @@ function peek(id){
   c.innerHTML=a.kind==='block'
    ?`<h3>${esc(a.label||'Blocked time')}</h3><div class="m">${esc(when)}</div>`
    :`<h3><span style="display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:8px;background:${rgbaC(a.color,1)}"></span>${esc(a.name)}${a.done?' <span style="color:#6a6">✓</span>':''}</h3><div class="m">${esc(when)}</div>`+
-     (a.service?`<p><b>${esc(a.service)}</b>${a.price?' · '+esc(/^\d/.test(a.price)?'$'+a.price:a.price):''}</p>`:(a.price?`<p>${esc(a.price)}</p>`:''))+
+     (a.service?`<p><b>${esc(svName(a.service))}</b>${a.price?' · '+esc(/^\d/.test(a.price)?'$'+a.price:a.price):''}</p>`:(a.price?`<p>${esc(a.price)}</p>`:''))+
      (a.phone?`<p>${esc(a.phone)}</p>`:'')+(a.notes?`<p style="color:var(--t4);white-space:pre-wrap">${esc(a.notes)}</p>`:'');
   if(a.kind!=='block'){
     if(digs(a.phone).length>=7)c.innerHTML+=`<a class="tx rb${a.reminded?' done':''}" id="pvT" href="${esc(smsHref(a))}">${a.reminded?'Confirm appointment again':'Confirm appointment'}</a><div class="rs">${esc(remMsg(a))} · <a href="#" id="pvCp" style="color:inherit;text-decoration:underline">Copy</a>${a.reminded?'<br>Confirmation texted '+new Date(a.reminded).toLocaleDateString(undefined,{month:'short',day:'numeric'}):''}</div>`;
@@ -1096,7 +1098,7 @@ $('mAp').onclick=()=>setMode('appt');
 $('mBl').onclick=()=>setMode('block');
 $('bSave').onclick=saveSheet;
 $('bDel').onclick=deleteSheet;
-$('svcs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const off=$('fSvc').value.trim().toUpperCase()===b.dataset.s.toUpperCase();$('fSvc').value=off?'':b.dataset.s;if(!off)applyService(b.dataset.s);syncChips()});
+$('svcs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const cur=svFind($('fSvc').value),off=!!cur&&cur.n.toUpperCase()===b.dataset.s.toUpperCase();$('fSvc').value=off?'':b.dataset.s;if(!off)applyService(b.dataset.s);syncChips()});
 for(const i of ['pA','pW','pF'])$(i).addEventListener('change',phChanged);
 $('fSplit').addEventListener('change',()=>{if($('fSplit').checked)setPh([30,30,30]);else setPh(null);checkConflict()});
 $('fSvc').addEventListener('input',syncChips);
