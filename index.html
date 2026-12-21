@@ -298,6 +298,11 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="f" style="margin-bottom:6px">Add a stylist</div>
   <div class="mnl"><input id="fNewSty" placeholder="Stylist name" autocomplete="off" autocapitalize="words"><button id="bAddSty">Add</button></div>
   <button class="mb" id="bSvc">Services &amp; times</button>
+  <div class="f" style="margin:14px 0 6px">Contacts</div>
+  <p class="hint" id="ctInfo"></p>
+  <button class="mb" id="bCt">Import contacts from a .vcf file</button>
+  <button class="mb" id="bCtX">Remove imported contacts I haven’t booked</button>
+  <input type="file" id="ctFile" accept=".vcf,text/vcard,text/x-vcard,text/directory,text/plain" hidden>
   <div class="f" style="margin:14px 0 6px">Backup</div>
   <p class="hint" id="bkInfo"></p>
   <button class="mb" id="bBk">Save a backup file</button>
@@ -932,7 +937,7 @@ $('pkN').onclick=()=>{P.m++;if(P.m>11){P.m=0;P.y++}drawPicker()};
 $('pkG').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;S.date=b.dataset.d;closeOv('pkr');watch();render()});
 $('pkTd').onclick=()=>{closeOv('pkr');toToday()};
 $('pkX').onclick=()=>closeOv('pkr');
-$('bMenu').onclick=()=>{bkInfo();openOv('mnu')};
+$('bMenu').onclick=()=>{bkInfo();ctInfo();openOv('mnu')};
 $('mnX').onclick=()=>closeOv('mnu');
 $('bAddSty').onclick=async()=>{
   const n=$('fNewSty').value.trim();if(!n)return;
@@ -995,6 +1000,58 @@ $('bkFile').onchange=async e=>{
     if(typeof j.reminder==='string'&&j.reminder){remTpl=j.reminder;lsSet('ash-remtpl',remTpl)}
     loadLocal();refreshLocal();watch();render();closeOv('mnu');toast('Backup restored');
   }catch(err){toast('Couldn’t restore that backup')}
+};
+/* ---------- import contacts from a .vcf file (this stylist's client list) ---------- */
+function ctInfo(){$('ctInfo').textContent='Adds names and phone numbers to '+S.stylist+'’s client list so they fill in as you type. Get the file from icloud.com → Contacts → select all → Export vCard, or in Contacts tap Share Contact → Save to Files.'}
+const last10=s=>digs(s).slice(-10);
+function fmtPh(raw){const d=digs(raw),t=d.length===11&&d[0]==='1'?d.slice(1):d;return t.length===10?`(${t.slice(0,3)}) ${t.slice(3,6)}-${t.slice(6)}`:String(raw).trim()}
+function parseVcf(text){
+  const out=[],un=t=>t.replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').trim();
+  const cards=text.replace(/\r\n?/g,'\n').replace(/\n[ \t]/g,'').split(/^BEGIN:VCARD/mi).slice(1);
+  for(const card of cards){
+    let fn='',n='',tels=[];
+    for(const line of card.split('\n')){
+      const i=line.indexOf(':');if(i<1)continue;
+      const key=line.slice(0,i).toUpperCase().replace(/^[A-Z0-9-]+\./,''),val=line.slice(i+1);
+      const name=key.split(';')[0];
+      if(name==='FN')fn=un(val);
+      else if(name==='N'){const p=val.split(';').map(un);n=[p[1],p[0]].filter(Boolean).join(' ')}
+      else if(name==='TEL')tels.push({p:key,v:val.trim()});
+    }
+    const nm=(fn||n).replace(/\s+/g,' ').trim();
+    if(!/[a-z]/i.test(nm)||!tels.length)continue;
+    const good=tels.find(t=>/CELL|MOBILE|IPHONE/.test(t.p)&&digs(t.v).length>=7)||tels.find(t=>digs(t.v).length>=7);
+    if(good)out.push({name:nm,phone:fmtPh(good.v)});
+  }
+  return out;
+}
+$('bCt').onclick=()=>{$('ctFile').value='';$('ctFile').click()};
+$('ctFile').onchange=async e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  let list;try{list=parseVcf(await f.text())}catch(err){list=[]}
+  if(!list.length){toast('No contacts with a name and phone number found in that file');return}
+  const st=S.stylist,mine=[...Store.clients.values()].filter(c=>c.stylist===st);
+  const seenP=new Set(mine.map(c=>last10(c.phone)).filter(x=>x.length>=7)),seenN=new Set(mine.map(c=>nrm(c.name)));
+  const add=[];
+  for(const c of list){
+    const p=last10(c.phone),n=nrm(c.name);
+    if(seenP.has(p)||seenN.has(n))continue;
+    seenP.add(p);seenN.add(n);add.push(c);
+  }
+  if(!add.length){toast('Everyone in that file is already in '+st+'’s list');return}
+  if(!confirm('Add '+add.length+' contact'+(add.length===1?'':'s')+' to '+st+'’s client list?'+(list.length>add.length?' ('+(list.length-add.length)+' already there)':'')))return;
+  try{
+    for(const c of add)await putClient({id:newId(),stylist:st,name:c.name,phone:c.phone,visits:[],imp:true,updated:0});
+    closeOv('mnu');toast(add.length+' contact'+(add.length===1?'':'s')+' added');
+  }catch(err){toast('Couldn’t import those contacts')}
+};
+$('bCtX').onclick=async()=>{
+  if(Store.mode!=='local'){toast('This is for the phone version of the book');return}
+  const st=S.stylist,gone=[...Store.clients.values()].filter(c=>c.stylist===st&&c.imp&&!(c.visits||[]).length);
+  if(!gone.length){toast('No unused imported contacts for '+st);return}
+  if(!confirm('Remove '+gone.length+' imported contact'+(gone.length===1?'':'s')+' you haven’t booked from '+st+'’s list? Anyone you have booked stays.'))return;
+  for(const c of gone){delete Store.local.clients[c.id];Store.clients.delete(c.id)}
+  saveLocal();bkInfo();closeOv('mnu');toast(gone.length+' removed');
 };
 setTimeout(()=>{try{const {n}=bkStats(),t=+lsGet('ash-lastbackup','0');if(Store.mode==='local'&&n>=5&&(!t||Date.now()-t>14*864e5))toast('Tip: ⋯ menu, then Save a backup file')}catch(e){}},6000);
 $('bSamp').onclick=async()=>{
