@@ -426,6 +426,7 @@ const DEFMENU=[
  {n:'Partial highlights',a:'WV',t:[30,30,30]},
  {n:'Partial highlights + haircut',a:'WV+HC',t:[30,30,60]},
  {n:'Full highlights',a:'FWV',t:[45,30,45]},
+ {n:'Full highlights + haircut',a:'FWV+HC',t:[60,30,60]},
  {n:'Color + highlight + cut',a:'CHC',t:[45,30,45]},
  {n:'Balayage',a:'BAL',t:[60,60,60]},
  {n:'Color + partial highlights',a:'COL+WV',t:[45,30,45]},
@@ -467,6 +468,10 @@ try{if(!lsGet('ash-menu-add2','')){
 try{if(!lsGet('ash-menu-ren1','')){
   let ch=false;for(const m of MENU){const o=SVOLD[String(m.n).trim().toUpperCase()];if(o){m.n=o;ch=true}}
   if(ch)lsSet('ash-menu',JSON.stringify(MENU));lsSet('ash-menu-ren1','1')}}catch(e){}
+/* one-time: add 'Full highlights + haircut' to a saved menu */
+try{if(!lsGet('ash-menu-add3','')){
+  if(!MENU.some(m=>String(m.n).toLowerCase()==='full highlights + haircut')){const i=MENU.findIndex(m=>m.n==='Full highlights');MENU.splice(i>=0?i+1:MENU.length,0,{n:'Full highlights + haircut',a:'FWV+HC',t:[60,30,60]});lsSet('ash-menu',JSON.stringify(MENU))}
+  lsSet('ash-menu-add3','1')}}catch(e){}
 let WROW=22;
 const weekStart=s=>addDays(s,-parse(s).getDay());
 const monthDates=()=>{const d=parse(S.date),f=new Date(d.getFullYear(),d.getMonth(),1),last=new Date(f.getFullYear(),f.getMonth()+1,0),rows=Math.ceil((f.getDay()+last.getDate())/7),st=addDays(iso(f),-f.getDay());return Array.from({length:rows*7},(_,i)=>addDays(st,i))};
