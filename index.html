@@ -1209,9 +1209,11 @@ $('clX').onclick=()=>closeOv('cl');
 $('clOff').onclick=()=>{if(!confirm('Turn off cloud backup on this phone? The copies already on GitHub stay there.'))return;lsSet('ash-cloud','null');lsSet('ash-cloud-state','');clInfo();closeOv('cl');toast('Cloud backup turned off')};
 $('clOk').onclick=async()=>{
   const old=CL.cfg()||{};
-  let repo=$('clRepo').value.trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\.git$/,'').replace(/\/+$/,''),token=$('clTok').value.replace(/\s+/g,'')||old.token||'',pass=$('clPw').value;
+  const clean=v=>String(v).normalize('NFKC').replace(/[\u2010-\u2015\u2212\uFE58\uFE63\uFF0D]/g,'-').replace(/[\s\u200b-\u200f\u2060\ufeff]/g,'');
+  let repo=clean($('clRepo').value).replace(/^https?:\/\/(www\.)?github\.com\//i,'').replace(/\.git$/,'').replace(/\/+$/,''),token=clean($('clTok').value)||old.token||'',pass=$('clPw').value;
   const msg=$('clMsg');
-  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){msg.textContent='Enter the repo as owner/name, like mrdduder/book-backup';return}
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){msg.style.color='#e5534b';msg.textContent='That doesn’t look like owner/name. I read it as “'+repo+'”. Try typing it again, like mrdduder/book-backup';return}
+  msg.style.color='';
   if(!token){msg.textContent='Paste your access token';return}
   msg.textContent='Checking…';
   const c={repo,token,pass};
