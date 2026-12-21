@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#2a2b2b;--paper:#fbfbf8;--band:#c4c8c6;--line:#c9ccca;--hour:#6e7271;--g:#79A600;--gd:#5f8200;color-scheme:light;
+:root{--sans:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--ink:#2a2b2b;--paper:#fbfbf8;--band:#c4c8c6;--line:#c9ccca;--hour:#6e7271;--g:#79A600;--gd:#5f8200;color-scheme:light;
 --bg:#d8d5cb;--bar:#efede6;--bl:#b9b6aa;--muted:#6b6b63;--card:#fff;--soft:#efede6;--edge:var(--edge);--tl:#686c6b;--t2:#333;--t3:#3d3d3a;--t4:#55554f;--faint:#a3a39c;--ring:#1c1c1c;--ring2:#555;--spine:#8d918f;--stripe:rgba(0,0,0,.2);--hatch:rgba(0,0,0,.055);--hatch2:rgba(0,0,0,.045);--blkline:rgba(50,50,50,.55);--warn:#5b6b2a}
 html[data-theme="dark"]{--ink:#f2f2ee;--paper:#000;--band:#0d0f0e;--line:#1c201f;--hour:#6f7774;color-scheme:dark;
 --bg:#000;--bar:#050606;--bl:#1c201f;--muted:#9aa09b;--card:#121413;--soft:#0f1110;--edge:#2a2f2d;--tl:#9aa09d;--t2:#e8e8e2;--t3:#dcdcd6;--t4:#bcbeb8;--faint:#6b706c;--ring:#9ea3a1;--ring2:#555a58;--spine:#262b29;--stripe:rgba(255,255,255,.28);--hatch:rgba(255,255,255,.07);--hatch2:rgba(255,255,255,.04);--blkline:rgba(225,225,220,.5);--warn:#b5cc6a}
@@ -112,8 +112,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .f .cust input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;border:0;cursor:pointer}
 .alp{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;text-transform:none;letter-spacing:0;font-weight:400;color:var(--muted)}
 .f .alp input{flex:1;padding:0;border:0;accent-color:var(--g);height:28px;min-width:0}
-.prev{margin-top:8px;height:46px;border-radius:8px;border:1px solid var(--edge);font:400 19px Marcellus,Optima,Candara,Georgia,serif;display:flex;align-items:center;padding-left:12px;color:var(--ink);text-transform:none;letter-spacing:0}
-.l1{font-family:Marcellus,Optima,Candara,Georgia,serif;font-size:clamp(11px,calc(var(--row,34px)*.56),19px);line-height:var(--row,34px);font-weight:400;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:36px}
+.prev{margin-top:8px;height:46px;border-radius:8px;border:1px solid var(--edge);font:500 18px var(--sans);display:flex;align-items:center;padding-left:12px;color:var(--ink);text-transform:none;letter-spacing:0}
+.l1{font-family:var(--sans);font-size:clamp(11px,calc(var(--row,34px)*.5),17px);line-height:var(--row,34px);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:36px}
 .l1 .sv{font-family:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:clamp(8.5px,calc(var(--row,34px)*.35),12px);font-weight:600;letter-spacing:.06em;margin-left:8px;color:var(--t3)}
 .l2{font-size:clamp(9px,calc(var(--row,34px)*.38),13px);line-height:calc(var(--row,34px)*.76);color:var(--t2);margin-top:calc(var(--row,34px)*-.12);letter-spacing:.02em}
 .l3{font-size:clamp(9px,calc(var(--row,34px)*.35),12px);line-height:calc(var(--row,34px)*.6);color:var(--t4);font-weight:400;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -154,7 +154,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .wday .now::before{left:0}
 .ap.wk,.blk.wk{position:absolute;left:2px;right:2px;overflow:hidden}
 .ap.wk{padding:0 2px 0 3px;border-left-width:3px}
-.wk .wn{display:block;font-family:Marcellus,Optima,Candara,Georgia,serif;font-size:12.5px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:10px}
+.wk .wn{display:block;font-family:var(--sans);font-weight:500;font-size:12.5px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:10px}
 .ap.wk.sm .wn{font-size:10.5px;line-height:1;padding-top:1px}
 .wk .ws{display:block;font-size:9.5px;font-weight:600;letter-spacing:.05em;color:var(--t3);margin-top:-3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .wk .slash{width:13px;height:21px;right:0;top:0}
@@ -179,7 +179,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .sug button{display:flex;width:100%;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;color:var(--ink)}
 .sug button:last-child{border-bottom:0}
 .sug button:active{background:rgba(121,166,0,.15)}
-.sug b{font-family:Marcellus,Optima,Candara,Georgia,serif;font-weight:400;font-size:19px}
+.sug b{font-family:var(--sans);font-weight:500;font-size:17px}
 .sug small{color:var(--muted);font-size:12px;white-space:nowrap}
 .hist{margin:-4px 0 12px;padding:8px 10px;border-left:3px solid var(--g);background:var(--soft);border-radius:0 8px 8px 0;font-size:13px;line-height:1.4;color:var(--t4)}
 .hist .us{font-weight:700;color:var(--ink);margin-bottom:3px}
@@ -190,7 +190,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .rdd{font-family:Marcellus,Optima,Candara,Georgia,serif;font-size:20px;letter-spacing:.04em;text-transform:uppercase;text-align:center}
 .rr{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
 .rr .who{flex:1;min-width:0}
-.rr .who b{display:block;font-family:Marcellus,Optima,Candara,Georgia,serif;font-weight:400;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rr .who b{display:block;font-family:var(--sans);font-weight:500;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rr .who small{color:var(--muted);font-size:12px}
 .tx{display:inline-block;background:var(--g);color:#fff;border:0;border-radius:999px;padding:8px 14px;font-weight:700;font-size:15px;text-decoration:none}
 .tx.done{background:var(--soft);color:var(--ink)}
@@ -215,7 +215,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .acts .del{color:#b3361d;border-color:#e4b9b0}
 .acts .del.arm{background:#b3361d;color:#fff;border-color:#b3361d}
 .pv{width:calc(100% - 24px);max-width:520px;margin:0 12px calc(14px + env(safe-area-inset-bottom));background:var(--card);border-radius:16px;padding:14px 16px;box-shadow:0 8px 30px rgba(0,0,0,.35);animation:up .18s ease}
-.pv h3{margin:0 0 2px;font-family:Marcellus,Optima,Candara,Georgia,serif;font-weight:400;font-size:24px}
+.pv h3{margin:0 0 2px;font-family:var(--sans);font-weight:600;font-size:21px}
 .pv .m{color:var(--muted);font-size:14px;margin-bottom:8px}
 .pv p{margin:3px 0;font-size:16px}
 .pv .acts{margin-top:12px}
