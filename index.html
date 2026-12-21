@@ -298,6 +298,11 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="f" style="margin-bottom:6px">Add a stylist</div>
   <div class="mnl"><input id="fNewSty" placeholder="Stylist name" autocomplete="off" autocapitalize="words"><button id="bAddSty">Add</button></div>
   <button class="mb" id="bSvc">Services &amp; times</button>
+  <div class="f" style="margin:14px 0 6px">Backup</div>
+  <p class="hint" id="bkInfo"></p>
+  <button class="mb" id="bBk">Save a backup file</button>
+  <button class="mb" id="bRs">Restore from a backup file</button>
+  <input type="file" id="bkFile" accept=".json,application/json" hidden>
   <p class="hint">Sample bookings let you try the book out. They are labeled “sample” and can be removed all at once.</p>
   <button class="mb" id="bSamp">Add sample bookings to this day and the next</button>
   <button class="mb" id="bClr">Remove all sample bookings</button>
@@ -927,7 +932,7 @@ $('pkN').onclick=()=>{P.m++;if(P.m>11){P.m=0;P.y++}drawPicker()};
 $('pkG').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;S.date=b.dataset.d;closeOv('pkr');watch();render()});
 $('pkTd').onclick=()=>{closeOv('pkr');toToday()};
 $('pkX').onclick=()=>closeOv('pkr');
-$('bMenu').onclick=()=>openOv('mnu');
+$('bMenu').onclick=()=>{bkInfo();openOv('mnu')};
 $('mnX').onclick=()=>closeOv('mnu');
 $('bAddSty').onclick=async()=>{
   const n=$('fNewSty').value.trim();if(!n)return;
@@ -955,6 +960,43 @@ $('svAdd').onclick=()=>{MENU.push({n:'New service',a:'NEW',t:[30,0,0]});saveMenu
 $('svReset').onclick=()=>{MENU=DEFMENU.map(x=>({...x,t:[...x.t]}));saveMenu();drawMenu();buildChips()};
 $('svX').onclick=()=>closeOv('svm');
 $('bSvc').onclick=()=>{closeOv('mnu');drawMenu();openOv('svm')};
+
+/* ---------- backup & restore (this phone's data) ---------- */
+function bkStats(){const n=Object.values(Store.local.appts||{}).filter(a=>!a.sample).length,c=Object.keys(Store.local.clients||{}).length;return{n,c}}
+function bkInfo(){
+  const {n,c}=bkStats(),t=+lsGet('ash-lastbackup','0');
+  const when=t?new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
+  $('bkInfo').textContent='Your bookings live only on this phone. '+(t?'Last backup: '+when+'. ':'No backup saved yet. ')+n+' appointment'+(n===1?'':'s')+', '+c+' client'+(c===1?'':'s')+' right now.';
+}
+function bkData(){return{app:'appointment-scheduler',version:1,saved:new Date().toISOString(),appts:Store.local.appts||{},clients:Store.local.clients||{},stylists:Store.local.stylists||null,services:MENU,reminder:remTpl}}
+$('bBk').onclick=async()=>{
+  if(Store.mode!=='local'){toast('Backups are for the phone version of the book');return}
+  const name='Appointment-Scheduler-backup-'+todayIso()+'.json',text=JSON.stringify(bkData(),null,1);
+  const file=new File([text],name,{type:'application/json'});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Appointment Scheduler backup'})}
+    else{const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+    lsSet('ash-lastbackup',String(Date.now()));bkInfo();toast('Backup saved. Keep it in Files or iCloud.');
+  }catch(e){if(!e||e.name!=='AbortError')toast('Couldn’t save the backup. Please try again.')}
+};
+$('bRs').onclick=()=>{$('bkFile').value='';$('bkFile').click()};
+$('bkFile').onchange=async e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  let j;try{j=JSON.parse(await f.text())}catch(err){toast('That file isn’t a backup from this book');return}
+  if(!j||j.app!=='appointment-scheduler'||typeof j.appts!=='object'||!j.appts){toast('That file isn’t a backup from this book');return}
+  const n=Object.values(j.appts).filter(a=>!a.sample).length,c=Object.keys(j.clients||{}).length;
+  const d=j.saved?new Date(j.saved).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'an earlier date';
+  if(!confirm('Replace everything in this book with the backup from '+d+' ('+n+' appointments, '+c+' clients)? What is here now will be replaced.'))return;
+  try{
+    lsSet('ash-book-prev',JSON.stringify(Store.local));
+    Store.local={appts:j.appts,clients:j.clients||{},stylists:Array.isArray(j.stylists)&&j.stylists.length?j.stylists:null};
+    saveLocal();
+    if(Array.isArray(j.services)&&j.services.length){MENU=j.services;lsSet('ash-menu',JSON.stringify(MENU))}
+    if(typeof j.reminder==='string'&&j.reminder){remTpl=j.reminder;lsSet('ash-remtpl',remTpl)}
+    loadLocal();refreshLocal();watch();render();closeOv('mnu');toast('Backup restored');
+  }catch(err){toast('Couldn’t restore that backup')}
+};
+setTimeout(()=>{try{const {n}=bkStats(),t=+lsGet('ash-lastbackup','0');if(Store.mode==='local'&&n>=5&&(!t||Date.now()-t>14*864e5))toast('Tip: ⋯ menu, then Save a backup file')}catch(e){}},6000);
 $('bSamp').onclick=async()=>{
   if(Store.mode==='pending'){toast('Still connecting');return}
   closeOv('mnu');toast('Adding sample bookings…');
