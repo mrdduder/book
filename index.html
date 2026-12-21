@@ -204,6 +204,18 @@ button{font:inherit;color:inherit;cursor:pointer}
 .f input,.f select,.f textarea{font:400 17px var(--sans);text-transform:none;letter-spacing:0;color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:10px;background:var(--card);width:100%;min-width:0}
 .f textarea{min-height:76px;resize:vertical}
 .cs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.cs[hidden]{display:none}
+#fSvc.pick{cursor:pointer;padding-right:36px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><path d='M7 9l5-5 5 5M7 15l5 5 5-5'/></svg>");background-repeat:no-repeat;background-position:right 12px center}
+.wh{position:relative;height:220px;margin-top:6px;border-radius:14px;background:var(--soft);overflow:hidden}
+.wh-bar{position:absolute;left:8px;right:8px;top:88px;height:44px;border-radius:10px;background:var(--card);box-shadow:0 0 0 1px var(--edge);pointer-events:none}
+.wh-l{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;padding:88px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+ -webkit-mask-image:linear-gradient(transparent,#000 28%,#000 72%,transparent);mask-image:linear-gradient(transparent,#000 28%,#000 72%,transparent)}
+.wh-l::-webkit-scrollbar{display:none}
+.wh-l div{height:44px;line-height:44px;text-align:center;scroll-snap-align:center;font-size:19px;font-weight:600;color:var(--ink);opacity:.35;transition:opacity .12s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 16px}
+.wh-l div.on{opacity:1}
+.wh-t{font:400 17px var(--sans);color:var(--ink);border:1px solid var(--edge);border-radius:10px;padding:10px;background:var(--card);width:100%;min-width:0;margin-top:10px}
+.wh.off .wh-l{opacity:.3}
+.wh-l div.nn{font-weight:500;color:var(--muted)}
 .cs button{border:1px solid var(--edge);background:var(--soft);border-radius:999px;padding:5px 12px;font-weight:600;font-size:14px}
 .cs button.on{background:var(--g);border-color:var(--g);color:#fff}
 .ck{display:flex;align-items:center;gap:10px;font-size:16px;margin:4px 0 12px}
@@ -265,7 +277,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <div class="sug" id="sug" hidden></div>
     <div class="hist" id="hist" hidden></div>
     <label class="f">Phone<input id="fPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="714-555-0100"></label>
-    <div class="f">Service<input id="fSvc" autocomplete="off" autocapitalize="words" placeholder="Haircut, Base color…"><div class="cs" id="svcs"></div></div>
+    <div class="f">Service<input id="fSvc" class="pick" readonly inputmode="none" autocomplete="off" placeholder="Choose a service"><div class="cs" id="svcs" hidden></div></div>
     <label class="f">Price<input id="fPrice" inputmode="decimal" autocomplete="off" placeholder="$"></label>
     <label class="f">Notes / formula<textarea id="fNotes" placeholder="Color formula, preferences, reminders"></textarea></label>
     <label class="ck"><input type="checkbox" id="fNoText"> Don’t send this client reminder texts</label>
@@ -286,6 +298,15 @@ button{font:inherit;color:inherit;cursor:pointer}
   <div class="pk-h"><button class="x" id="pkP" aria-label="Previous month">‹</button><b id="pkT"></b><button class="x" id="pkN" aria-label="Next month">›</button></div>
   <div class="pkg" id="pkG"></div>
   <div class="acts" style="margin-top:14px"><button id="pkTd">Go to today</button><button id="pkX">Close</button></div>
+ </div>
+</div>
+
+<div class="ov" id="svw" hidden>
+ <div class="sh" role="dialog" aria-modal="true" aria-label="Choose a service">
+  <div class="sh-h"><h2>Service</h2></div>
+  <div class="wh"><div class="wh-bar"></div><div class="wh-l" id="whL" tabindex="-1"></div></div>
+  <input id="whT" class="wh-t" autocomplete="off" autocapitalize="words" enterkeyhint="done" placeholder="Not listed? Type a service here">
+  <div class="acts" style="margin-top:14px"><button id="whX">Cancel</button><button class="pri" id="whOk">Done</button></div>
  </div>
 </div>
 
@@ -608,7 +629,7 @@ let tt;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clear
 let ovAt=0;
 function openOv(id){$(id).hidden=false;ovAt=Date.now()}
 function closeOv(id){$(id).hidden=true;if(id==='ov')S.sheetOpen=false;if(id==='rem')updateRemBadge()}
-for(const id of ['ov','pv','pkr','mnu','rem','svm'])$(id).addEventListener('click',e=>{if(e.target===$(id)&&Date.now()-ovAt>450)closeOv(id)});
+for(const id of ['ov','pv','pkr','mnu','rem','svm','svw'])$(id).addEventListener('click',e=>{if(e.target===$(id)&&Date.now()-ovAt>450)closeOv(id)});
 
 /* ---------- appointment sheet ---------- */
 function buildSelects(){
@@ -1126,6 +1147,39 @@ $('svcs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!
 for(const i of ['pA','pW','pF'])$(i).addEventListener('change',phChanged);
 $('fSplit').addEventListener('change',()=>{if($('fSplit').checked)setPh([30,30,30]);else setPh(null);checkConflict()});
 $('fSvc').addEventListener('input',syncChips);
+/* ---------- service wheel ---------- */
+let whItems=[],whIdx=0,whT=0;
+function whMark(){const l=$('whL');[...l.children].forEach((c,i)=>c.classList.toggle('on',i===whIdx))}
+function whIndexAtScroll(){const l=$('whL');return Math.max(0,Math.min(whItems.length-1,Math.round(l.scrollTop/44)))}
+function openWheel(){
+  const cur=$('fSvc').value.trim(),d=svFind(cur);
+  whItems=[{v:'',t:'None'}].concat(MENU.map(m=>({v:m.n,t:m.n})));
+  whIdx=0;if(d){const i=whItems.findIndex(x=>x.v.toUpperCase()===d.n.toUpperCase());if(i>=0)whIdx=i}
+  $('whT').value=(cur&&!d)?cur:'';document.querySelector('.wh').classList.toggle('off',!!$('whT').value);
+  const l=$('whL');l.innerHTML=whItems.map((x,i)=>`<div data-i="${i}"${x.v===''?' class="nn"':''}>${esc(x.t)}</div>`).join('');
+  document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
+  openOv('svw');whMark();
+  l.style.scrollSnapType='none';l.scrollTop=whIdx*44;requestAnimationFrame(()=>{l.style.scrollSnapType='';whMark()});
+}
+$('fSvc').addEventListener('click',openWheel);
+$('fSvc').addEventListener('focus',e=>e.target.blur());
+$('whL').addEventListener('scroll',()=>{
+  const i=whIndexAtScroll();if(i!==whIdx){whIdx=i;whMark()}
+  clearTimeout(whT);whT=setTimeout(()=>{whIdx=whIndexAtScroll();whMark()},90);
+},{passive:true});
+$('whL').addEventListener('click',e=>{const c=e.target.closest('[data-i]');if(c)$('whL').scrollTo({top:+c.dataset.i*44,behavior:'smooth'})});
+$('whT').addEventListener('input',()=>document.querySelector('.wh').classList.toggle('off',!!$('whT').value.trim()));
+$('whT').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('whOk').click()}});
+['pointerdown','wheel','touchstart'].forEach(ev=>$('whL').addEventListener(ev,()=>{if($('whT').value){$('whT').value='';document.querySelector('.wh').classList.remove('off')}},{passive:true}));
+$('whX').onclick=()=>closeOv('svw');
+$('whOk').onclick=()=>{
+  const typed=$('whT').value.trim().replace(/\s+/g,' ');
+  const x=typed?{v:svName(typed)}:(whItems[whIndexAtScroll()]||whItems[0]),before=$('fSvc').value.trim();
+  $('fSvc').value=x.v;
+  if(x.v&&x.v!==before){const d=svFind(x.v);if(d){applyService(d.n);autoColor()}}
+  syncChips();closeOv('svw');checkConflict();
+};
+
 for(const id of ['fDate','fSty','fStart','fDur'])$(id).addEventListener('change',()=>{autoColor();checkConflict()});
 $('fSty').addEventListener('change',()=>{clearPick();showSug()});
 $('swc').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;curHex=rgb2hex(PAL[+b.dataset.c]);colorTouched=true;syncColor()});
