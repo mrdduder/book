@@ -1389,7 +1389,6 @@ $('bCtX').onclick=async()=>{
   for(const c of gone){delete Store.local.clients[c.id];Store.clients.delete(c.id)}
   saveLocal();bkInfo();closeOv('mnu');toast(gone.length+' removed');
 };
-setTimeout(()=>{try{const {n}=bkStats(),t=+lsGet('ash-lastbackup','0');if(Store.mode==='local'&&n>=5&&(!t||Date.now()-t>7*864e5))toast('Tip: ⋯ menu, then Save a backup file')}catch(e){}},6000);
 $('bSamp').onclick=async()=>{
   if(Store.mode==='pending'){toast('Still connecting');return}
   closeOv('mnu');toast('Adding sample bookings…');
