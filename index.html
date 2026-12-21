@@ -319,6 +319,27 @@ button{font:inherit;color:inherit;cursor:pointer}
  </div>
 </div>
 
+<div class="ov" id="cl" hidden>
+ <div class="sh" role="dialog" aria-modal="true" aria-label="Cloud backup">
+  <div class="sh-h"><h2>Cloud backup</h2><button class="x" id="clX" aria-label="Close">✕</button></div>
+  <p class="hint">After every change your book is copied to a private folder on your GitHub. GitHub keeps every earlier version too.</p>
+  <label class="f">Backup repo (owner/name)<input id="clRepo" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="mrdduder/book-backup"></label>
+  <label class="f">Access token<input id="clTok" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…"></label>
+  <label class="f">Passphrase (optional)<input id="clPw" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Leave empty for no encryption"></label>
+  <p class="hint">With a passphrase, your book is scrambled before it leaves the phone. Write it down: if it is lost, those copies can’t be opened.</p>
+  <p class="hint" id="clMsg"></p>
+  <div class="acts" style="margin-top:10px"><button id="clOff">Turn off</button><button class="pri" id="clOk">Save &amp; back up now</button></div>
+ </div>
+</div>
+
+<div class="ov" id="clr" hidden>
+ <div class="sh" role="dialog" aria-modal="true" aria-label="Cloud backups">
+  <div class="sh-h"><h2>Cloud backups</h2><button class="x" id="clrX" aria-label="Close">✕</button></div>
+  <p class="hint">Tap a version to put your book back the way it was then.</p>
+  <div id="clrL"></div>
+ </div>
+</div>
+
 <div class="ov" id="mnu" hidden>
  <div class="sh" role="dialog" aria-modal="true" aria-label="Menu">
   <div class="sh-h"><h2>Book settings</h2><button class="x" id="mnX" aria-label="Close">✕</button></div>
@@ -339,6 +360,11 @@ button{font:inherit;color:inherit;cursor:pointer}
   <button class="mb" id="bRs">Restore from a backup file</button>
   <p class="hint" id="abInfo"></p>
   <button class="mb" id="bAb">Restore from an automatic backup…</button>
+  <div class="f" style="margin:14px 0 6px">Cloud backup (private GitHub folder)</div>
+  <p class="hint" id="clInfo"></p>
+  <button class="mb" id="bCl">Set up cloud backup…</button>
+  <button class="mb" id="bClNow">Back up to cloud now</button>
+  <button class="mb" id="bClRs">Restore from cloud backup…</button>
   <input type="file" id="bkFile" accept=".json,application/json" hidden>
   <p class="hint">Sample bookings let you try the book out. They are labeled “sample” and can be removed all at once.</p>
   <button class="mb" id="bSamp">Add sample bookings to this day and the next</button>
@@ -425,7 +451,7 @@ const Store={mode:'pending',db:null,cache:new Map(),subs:new Map(),local:{appts:
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem('ash-book-v1')||'null');if(j&&j.appts)Store.local=j}catch(e){}
   if(!Store.local.clients)Store.local.clients={};Store.clients=new Map(Object.entries(Store.local.clients));
   if(Array.isArray(Store.local.stylists)&&Store.local.stylists.length)S.stylists=Store.local.stylists.slice()}
-function saveLocal(){try{localStorage.setItem('ash-book-v1',JSON.stringify(Store.local))}catch(e){}try{autoSnap()}catch(e){}}
+function saveLocal(){try{localStorage.setItem('ash-book-v1',JSON.stringify(Store.local))}catch(e){}try{autoSnap()}catch(e){}try{clSched()}catch(e){}}
 const localDay=k=>Object.values(Store.local.appts).filter(a=>a.date===k);
 function refreshLocal(){for(const k of Store.subs.keys())Store.cache.set(k,localDay(k))}
 function setStatus(){const el=$('stat');const t={pending:['Connecting…',0],db:['Shared',1],local:['This phone only',0]}[Store.mode];el.className='stat'+(t[1]?' on':'');el.lastElementChild.textContent=t[0]}
@@ -640,7 +666,7 @@ let tt;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clear
 let ovAt=0;
 function openOv(id){$(id).hidden=false;ovAt=Date.now()}
 function closeOv(id){$(id).hidden=true;if(id==='ov')S.sheetOpen=false;if(id==='rem')updateRemBadge()}
-for(const id of ['ov','pv','pkr','mnu','rem','svm','svw','abk'])$(id).addEventListener('click',e=>{if(e.target===$(id)&&Date.now()-ovAt>450)closeOv(id)});
+for(const id of ['ov','pv','pkr','mnu','rem','svm','svw','abk','cl','clr'])$(id).addEventListener('click',e=>{if(e.target===$(id)&&Date.now()-ovAt>450)closeOv(id)});
 
 /* ---------- appointment sheet ---------- */
 function buildSelects(){
@@ -1026,7 +1052,7 @@ $('bSvc').onclick=()=>{closeOv('mnu');drawMenu();openOv('svm')};
 
 /* ---------- backup & restore (this phone's data) ---------- */
 function bkStats(){const n=Object.values(Store.local.appts||{}).filter(a=>!a.sample).length,c=Object.keys(Store.local.clients||{}).length;return{n,c}}
-function bkInfo(){
+function bkInfo(){try{clInfo()}catch(e){}
   const {n,c}=bkStats(),t=+lsGet('ash-lastbackup','0');
   const when=t?new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
   const ta=+lsGet('ash-lastauto','0');$('abInfo').textContent=ta?'Automatic copy kept on this phone, updated '+new Date(ta).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'. It does not protect against losing the phone, so still save a backup file now and then.':'Automatic copy: saves after your next change.';
@@ -1120,6 +1146,123 @@ setTimeout(async()=>{try{
 }catch(e){}},3000);
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
 try{autoSnap()}catch(e){}
+
+/* ---------- cloud backup: a private GitHub repo, refreshed after changes ---------- */
+const CL={
+  cfg(){try{return JSON.parse(lsGet('ash-cloud','null'))}catch(e){return null}},
+  hdr(c,raw){return{'Authorization':'Bearer '+c.token,'Accept':raw?'application/vnd.github.raw+json':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}},
+  url(c,p){return 'https://api.github.com/repos/'+c.repo+p}
+};
+let clDelay=20000,clTm=0,clBusy=false,clSha=null;
+const u8b64=u=>{let t='';for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(t)};
+const b64u8=b=>Uint8Array.from(atob(b),ch=>ch.charCodeAt(0));
+async function clKey(pass,salt){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function clPack(obj,pass){
+  const txt=JSON.stringify(obj);if(!pass)return txt;
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await clKey(pass,salt);
+  const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(txt)));
+  return JSON.stringify({enc:1,salt:u8b64(salt),iv:u8b64(iv),data:u8b64(ct)});
+}
+async function clUnpack(txt,pass){
+  const j=JSON.parse(txt);if(!j.enc)return j;if(!pass)throw new Error('pass');
+  const k=await clKey(pass,b64u8(j.salt));
+  try{return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64u8(j.iv)},k,b64u8(j.data))))}catch(e){throw new Error('pass')}
+}
+async function clErr(r){let m='';try{m=(await r.json()).message}catch(e){}const e=new Error(m||('HTTP '+r.status));e.status=r.status;return e}
+const clWhy=e=>!e?'offline':e.message==='pass'?'wrong passphrase':e.status===401?'token expired or removed':e.status===403?'token not allowed to write to that repo':e.status===404?'repo not found (check the name and the token’s repo access)':(e.message||'offline').slice(0,80);
+async function clGetSha(c){const r=await fetch(CL.url(c,'/contents/book.json'),{headers:CL.hdr(c)});if(r.status===404)return null;if(!r.ok)throw await clErr(r);return(await r.json()).sha}
+async function clPush(force){
+  const c=CL.cfg();if(!c||Store.mode!=='local'||clBusy)return false;
+  const {n}=bkStats(),lastN=+lsGet('ash-cloud-n','0');
+  if(!force){
+    if(n===0&&lastN>0){lsSet('ash-cloud-state','paused');clInfo();return false}
+    if(n===0)return false;
+    if(lastN>=10&&n<lastN*0.5){lsSet('ash-cloud-state','paused');clInfo();return false}
+  }
+  clBusy=true;
+  try{
+    const content=u8b64(new TextEncoder().encode(await clPack(bkData(),c.pass||'')));
+    for(let tries=0;tries<2;tries++){
+      if(clSha===null||tries)clSha=await clGetSha(c);
+      const r=await fetch(CL.url(c,'/contents/book.json'),{method:'PUT',headers:{...CL.hdr(c),'Content-Type':'application/json'},body:JSON.stringify({message:'Backup '+new Date().toISOString().slice(0,16).replace('T',' ')+' · '+n+' appointments',content,...(clSha?{sha:clSha}:{})})});
+      if(r.ok){const j=await r.json();clSha=j.content&&j.content.sha||null;lsSet('ash-cloud-t',String(Date.now()));lsSet('ash-cloud-n',String(n));lsSet('ash-cloud-state','ok');lsSet('ash-cloud-dirty','0');return true}
+      if((r.status===409||r.status===422)&&!tries)continue;
+      throw await clErr(r);
+    }
+    return false;
+  }catch(e){clSha=null;lsSet('ash-cloud-state','err:'+clWhy(e));return false}
+  finally{clBusy=false;clInfo()}
+}
+function clSched(){if(!CL.cfg())return;lsSet('ash-cloud-dirty','1');clearTimeout(clTm);clTm=setTimeout(()=>clPush(false),clDelay)}
+function clInfo(){
+  const c=CL.cfg(),st=lsGet('ash-cloud-state',''),t=+lsGet('ash-cloud-t','0'),el=$('clInfo');if(!el)return;
+  const when=t?new Date(t).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+  el.textContent=!c?'Off. Set it up so your book is also copied online after every change, and can’t be lost with the phone or the icon.'
+    :st==='paused'?'Paused: this book has far fewer appointments than your cloud copy, so nothing was uploaded. If that is right, tap Back up to cloud now.'
+    :st.startsWith('err:')?'Last cloud backup didn’t go through ('+st.slice(4)+'). It tries again after your next change, or tap Back up to cloud now.'
+    :'On'+(c.pass?' (scrambled with your passphrase)':'')+'. '+(t?'Last saved '+when+'. ':'Waiting for the first save. ')+'Folder: '+c.repo;
+  $('bCl').textContent=c?'Cloud backup settings…':'Set up cloud backup…';
+}
+function clOpenSetup(){const c=CL.cfg()||{};$('clRepo').value=c.repo||'';$('clTok').value='';$('clTok').placeholder=c.token?'Saved. Leave empty to keep it':'github_pat_…';$('clPw').value=c.pass||'';$('clMsg').textContent='';$('clOff').hidden=!c.repo;closeOv('mnu');openOv('cl')}
+$('bCl').onclick=clOpenSetup;
+$('clX').onclick=()=>closeOv('cl');
+$('clOff').onclick=()=>{if(!confirm('Turn off cloud backup on this phone? The copies already on GitHub stay there.'))return;lsSet('ash-cloud','null');lsSet('ash-cloud-state','');clInfo();closeOv('cl');toast('Cloud backup turned off')};
+$('clOk').onclick=async()=>{
+  const old=CL.cfg()||{};
+  let repo=$('clRepo').value.trim().replace(/^https?:\/\/github\.com\//i,'').replace(/\.git$/,'').replace(/\/+$/,''),token=$('clTok').value.replace(/\s+/g,'')||old.token||'',pass=$('clPw').value;
+  const msg=$('clMsg');
+  if(!/^[\w.-]+\/[\w.-]+$/.test(repo)){msg.textContent='Enter the repo as owner/name, like mrdduder/book-backup';return}
+  if(!token){msg.textContent='Paste your access token';return}
+  msg.textContent='Checking…';
+  const c={repo,token,pass};
+  try{
+    const r=await fetch(CL.url(c,''),{headers:CL.hdr(c)});
+    if(!r.ok)throw await clErr(r);
+  }catch(e){msg.textContent='Couldn’t reach that repo: '+clWhy(e);return}
+  lsSet('ash-cloud',JSON.stringify(c));clSha=null;lsSet('ash-cloud-n','0');lsSet('ash-cloud-state','');
+  msg.textContent='Saving the first backup…';
+  const ok=await clPush(true);
+  if(ok){closeOv('cl');toast('Cloud backup is on')}
+  else{const st=lsGet('ash-cloud-state','');msg.textContent='Saved your settings, but the first backup failed: '+(st.startsWith('err:')?st.slice(4):'try again')+'. Check the token has Contents: Read and write for that repo.'}
+};
+$('bClNow').onclick=async()=>{
+  if(!CL.cfg()){toast('Set up cloud backup first');clOpenSetup();return}
+  toast('Backing up…');const ok=await clPush(true);toast(ok?'Saved to your cloud backup':'Cloud backup failed. See the note in the menu')
+};
+$('bClRs').onclick=async()=>{
+  const c=CL.cfg();if(!c){toast('Set up cloud backup first');clOpenSetup();return}
+  closeOv('mnu');toast('Loading your cloud backups…');
+  try{
+    const r=await fetch(CL.url(c,'/commits?path=book.json&per_page=25'),{headers:CL.hdr(c)});
+    if(!r.ok)throw await clErr(r);
+    const list=await r.json();
+    if(!list.length){toast('No cloud backups yet');return}
+    $('clrL').innerHTML=list.map((x,i)=>`<button class="mb abr" data-sha="${esc(x.sha)}" data-d="${esc(x.commit.author.date)}">${i?'':'Latest · '}${esc(new Date(x.commit.author.date).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))}<small>${esc((x.commit.message.split('·')[1]||'').trim()||'saved copy')}</small></button>`).join('');
+    openOv('clr');
+  }catch(e){toast('Couldn’t load cloud backups: '+clWhy(e))}
+};
+$('clrL').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-sha]');if(!b)return;const c=CL.cfg();if(!c)return;
+  const d=new Date(b.dataset.d).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+  try{
+    const r=await fetch(CL.url(c,'/contents/book.json?ref='+encodeURIComponent(b.dataset.sha)),{headers:CL.hdr(c,true)});
+    if(!r.ok)throw await clErr(r);
+    const j=await clUnpack(await r.text(),c.pass||'');
+    if(!j||j.app!=='appointment-scheduler'||typeof j.appts!=='object')throw new Error('That isn’t a backup from this book');
+    const n=Object.values(j.appts).filter(a=>!a.sample).length;
+    if(!confirm('Replace everything in this book with the cloud copy from '+d+' ('+n+' appointments)? What is here now will be replaced.'))return;
+    closeOv('clr');restoreData(j,'Restored the cloud copy from '+d);
+  }catch(err){toast(err&&err.message==='pass'?'That copy needs your passphrase (cloud backup settings)':'Couldn’t restore: '+clWhy(err))}
+});
+$('clrX').onclick=()=>closeOv('clr');
+document.addEventListener('visibilitychange',()=>{if(CL.cfg()&&lsGet('ash-cloud-dirty','0')==='1'){if(document.hidden)clPush(false);else clSched()}});
+window.addEventListener('online',()=>{if(CL.cfg()&&lsGet('ash-cloud-dirty','0')==='1')clSched()});
+setTimeout(()=>{try{
+  clInfo();const c=CL.cfg();if(!c)return;
+  if(lsGet('ash-cloud-dirty','0')==='1')clSched();
+  const t=+lsGet('ash-cloud-t','0');
+  if(t&&Date.now()-t>3*864e5&&bkStats().n>=5)toast('Cloud backup hasn’t saved in '+Math.floor((Date.now()-t)/864e5)+' days. Check ⋯ menu → Cloud backup');
+}catch(e){}},4000);
 /* ---------- import contacts from a .vcf file (this stylist's client list) ---------- */
 function ctInfo(){$('ctInfo').textContent='Adds names and phone numbers to '+S.stylist+'’s client list so they fill in as you type. Get the file from icloud.com → Contacts → select all → Export vCard, or in Contacts tap Share Contact → Save to Files.'}
 const last10=s=>digs(s).slice(-10);
