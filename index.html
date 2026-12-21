@@ -421,16 +421,17 @@ const DEFMENU=[
  {n:'Haircut',a:'HC',t:[45,0,0]},
  {n:'Men’s cut',a:'MC',t:[30,0,0]},
  {n:'Base color',a:'COL',t:[30,30,30]},
- {n:'Color haircut',a:'COL+HC',t:[30,30,60]},
+ {n:'Color + haircut',a:'COL+HC',t:[30,30,60]},
  {n:'Color + refresh',a:'C+R',t:[30,30,30]},
  {n:'Partial highlights',a:'WV',t:[30,30,30]},
  {n:'Partial highlights + haircut',a:'WV+HC',t:[30,30,60]},
  {n:'Full highlights',a:'FWV',t:[45,30,45]},
- {n:'Color highlight cut',a:'CHC',t:[45,30,45]},
+ {n:'Color + highlight + cut',a:'CHC',t:[45,30,45]},
  {n:'Balayage',a:'BAL',t:[60,60,60]},
  {n:'Color + partial highlights',a:'COL+WV',t:[45,30,45]},
  {n:'Color + full highlights',a:'COL+FWV',t:[45,30,45]}];
-const svFind=v=>{v=String(v||'').trim().toUpperCase();return v?MENU.find(m=>m.a.toUpperCase()===v||m.n.toUpperCase()===v):null};
+const SVOLD={'COLOR HAIRCUT':'Color + haircut','COLOR HIGHLIGHT CUT':'Color + highlight + cut'};
+const svFind=v=>{v=String(v||'').trim().toUpperCase();if(!v)return null;const f=MENU.find(m=>m.a.toUpperCase()===v||m.n.toUpperCase()===v);if(f)return f;const o=SVOLD[v];return o?MENU.find(m=>m.n===o)||null:null};
 const svName=v=>{const d=svFind(v);return d?d.n:String(v||'')};
 const PAL=[[121,166,0],[246,208,0],[232,67,147],[47,143,216],[240,140,30],[160,90,210],[24,169,153],[220,70,60]];
 const hex2rgb=s=>{const m=/^#?([0-9a-f]{6})$/i.exec(s||'');if(!m)return null;const n=parseInt(m[1],16);return[n>>16&255,n>>8&255,n&255]};
@@ -456,12 +457,16 @@ let MENU=(()=>{try{const v=JSON.parse(lsGet('ash-menu','null'));if(Array.isArray
 const S={date:todayIso(),stylist:'Ian',stylists:['Ian'],cols:1,remN:0,sheetOpen:false,view:['week','month'].includes(lsGet('ash-view','day'))?lsGet('ash-view','day'):'day',showClosed:lsGet('ash-showclosed','0')==='1'};
 /* one-time: add 'Color haircut' to a menu that was saved before it existed */
 try{if(!lsGet('ash-menu-add1','')){
-  if(!MENU.some(m=>String(m.n).toLowerCase()==='color haircut')){const i=MENU.findIndex(m=>m.n==='Base color');MENU.splice(i>=0?i+1:MENU.length,0,{n:'Color haircut',a:'COL+HC',t:[30,30,60]});lsSet('ash-menu',JSON.stringify(MENU))}
+  if(!MENU.some(m=>/^color\s*\+?\s*haircut$/i.test(String(m.n)))){const i=MENU.findIndex(m=>m.n==='Base color');MENU.splice(i>=0?i+1:MENU.length,0,{n:'Color + haircut',a:'COL+HC',t:[30,30,60]});lsSet('ash-menu',JSON.stringify(MENU))}
   lsSet('ash-menu-add1','1')}}catch(e){}
 /* one-time: add 'Partial highlights + haircut' to a menu saved before it existed */
 try{if(!lsGet('ash-menu-add2','')){
   if(!MENU.some(m=>String(m.n).toLowerCase()==='partial highlights + haircut')){const i=MENU.findIndex(m=>m.n==='Partial highlights');MENU.splice(i>=0?i+1:MENU.length,0,{n:'Partial highlights + haircut',a:'WV+HC',t:[30,30,60]});lsSet('ash-menu',JSON.stringify(MENU))}
   lsSet('ash-menu-add2','1')}}catch(e){}
+/* one-time: put a "+" between the services in combined names (saved menu) */
+try{if(!lsGet('ash-menu-ren1','')){
+  let ch=false;for(const m of MENU){const o=SVOLD[String(m.n).trim().toUpperCase()];if(o){m.n=o;ch=true}}
+  if(ch)lsSet('ash-menu',JSON.stringify(MENU));lsSet('ash-menu-ren1','1')}}catch(e){}
 let WROW=22;
 const weekStart=s=>addDays(s,-parse(s).getDay());
 const monthDates=()=>{const d=parse(S.date),f=new Date(d.getFullYear(),d.getMonth(),1),last=new Date(f.getFullYear(),f.getMonth()+1,0),rows=Math.ceil((f.getDay()+last.getDate())/7),st=addDays(iso(f),-f.getDay());return Array.from({length:rows*7},(_,i)=>addDays(st,i))};
@@ -473,7 +478,12 @@ const Store={mode:'pending',db:null,cache:new Map(),subs:new Map(),local:{appts:
 
 /* ---------- storage ---------- */
 function loadLocal(){try{const j=JSON.parse(localStorage.getItem('ash-book-v1')||'null');if(j&&j.appts)Store.local=j}catch(e){}
-  if(!Store.local.clients)Store.local.clients={};Store.clients=new Map(Object.entries(Store.local.clients));
+  if(!Store.local.clients)Store.local.clients={};
+  try{let ch=false;const fx=o=>{if(o&&typeof o.service==='string'){const n=SVOLD[o.service.trim().toUpperCase()];if(n){o.service=n;ch=true}}};
+    Object.values(Store.local.appts||{}).forEach(fx);
+    Object.values(Store.local.clients).forEach(c=>{fx(c);(c.visits||[]).forEach(fx)});
+    if(ch)localStorage.setItem('ash-book-v1',JSON.stringify(Store.local))}catch(e){}
+  Store.clients=new Map(Object.entries(Store.local.clients));
   if(Array.isArray(Store.local.stylists)&&Store.local.stylists.length)S.stylists=Store.local.stylists.slice()}
 function saveLocal(){try{localStorage.setItem('ash-book-v1',JSON.stringify(Store.local))}catch(e){}try{autoSnap()}catch(e){}try{clSched()}catch(e){}}
 const localDay=k=>Object.values(Store.local.appts).filter(a=>a.date===k);
