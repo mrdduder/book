@@ -323,7 +323,7 @@ button{font:inherit;color:inherit;cursor:pointer}
  <div class="sh" role="dialog" aria-modal="true" aria-label="Cloud backup">
   <div class="sh-h"><h2>Cloud backup</h2><button class="x" id="clX" aria-label="Close">✕</button></div>
   <p class="hint">After every change your book is copied to a private folder on your GitHub. GitHub keeps every earlier version too.</p>
-  <label class="f">Backup repo (owner/name)<input id="clRepo" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="mrdduder/book-backup"></label>
+  <label class="f">Backup repo (owner/name)<input id="clRepo" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="owner/name"></label>
   <label class="f">Access token<input id="clTok" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…"></label>
   <label class="f">Passphrase (optional)<input id="clPw" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Leave empty for no encryption"></label>
   <p class="hint">With a passphrase, your book is scrambled before it leaves the phone. Write it down: if it is lost, those copies can’t be opened.</p>
@@ -1203,7 +1203,7 @@ function clInfo(){
     :'On'+(c.pass?' (scrambled with your passphrase)':'')+'. '+(t?'Last saved '+when+'. ':'Waiting for the first save. ')+'Folder: '+c.repo;
   $('bCl').textContent=c?'Cloud backup settings…':'Set up cloud backup…';
 }
-function clOpenSetup(){const c=CL.cfg()||{};$('clRepo').value=c.repo||'';$('clTok').value='';$('clTok').placeholder=c.token?'Saved. Leave empty to keep it':'github_pat_…';$('clPw').value=c.pass||'';$('clMsg').textContent='';$('clOff').hidden=!c.repo;closeOv('mnu');openOv('cl')}
+function clOpenSetup(){const c=CL.cfg()||{};$('clRepo').value=c.repo||'mrdduder/book-backup';$('clTok').value='';$('clTok').placeholder=c.token?'Saved. Leave empty to keep it':'github_pat_…';$('clPw').value=c.pass||'';$('clMsg').textContent='';$('clOff').hidden=!c.repo;closeOv('mnu');openOv('cl')}
 $('bCl').onclick=clOpenSetup;
 $('clX').onclick=()=>closeOv('cl');
 $('clOff').onclick=()=>{if(!confirm('Turn off cloud backup on this phone? The copies already on GitHub stay there.'))return;lsSet('ash-cloud','null');lsSet('ash-cloud-state','');clInfo();closeOv('cl');toast('Cloud backup turned off')};
