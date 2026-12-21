@@ -192,8 +192,12 @@ button{font:inherit;color:inherit;cursor:pointer}
 #ov .sh-h{position:sticky;top:-14px;z-index:5;background:var(--card);margin-top:-14px;padding:14px 0 6px;margin-bottom:4px;touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none}
 #ov .sh-h::before{content:"";position:absolute;top:5px;left:50%;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:var(--bl)}
 #ov .sh-h h2{margin-top:8px}
-#ov .sh.drag{animation:none;transition:none}
-#ov .sh.snap{transition:transform .2s ease}
+#ov{background:transparent}
+#ov::before{content:"";position:absolute;inset:0;background:rgba(20,20,15,.38);opacity:var(--bo,1);pointer-events:none;will-change:opacity}
+#ov.snap::before{transition:opacity .22s ease}
+#ov .sh{will-change:transform;overscroll-behavior:contain}
+#ov .sh.snap{transition:transform .24s cubic-bezier(.2,.8,.2,1)}
+
 .x{border:0;background:var(--soft);border-radius:50%;width:34px;height:34px;font-size:16px}
 .seg{display:flex;background:var(--soft);border-radius:10px;padding:3px;margin-bottom:12px}
 .seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px;font-weight:600;font-size:15px}
@@ -1435,28 +1439,36 @@ $('shX').onclick=()=>closeOv('ov');
 /* drag the top of the appointment sheet down to close it */
 (()=>{
   const h=document.querySelector('#ov .sh-h'),sh=document.querySelector('#ov .sh'),ov=$('ov');
-  let d=null;
-  const reset=()=>{sh.classList.remove('drag','snap');sh.style.transform='';ov.style.background=''};
+  let d=null,raf=0,py=0;
+  /* when the sheet is hidden again, put everything back so the next open slides up normally */
+  const reset=()=>{sh.classList.remove('snap');ov.classList.remove('snap');sh.style.transform='';sh.style.animation='';ov.style.removeProperty('--bo')};
+  new MutationObserver(()=>{if(ov.hidden)reset()}).observe(ov,{attributes:true,attributeFilter:['hidden']});
+  const paint=()=>{raf=0;if(!d)return;sh.style.transform=`translate3d(0,${py}px,0)`;ov.style.setProperty('--bo',String(Math.max(0,1-py/Math.max(320,sh.offsetHeight))))};
   h.addEventListener('pointerdown',e=>{
     if(e.target.closest('.x')||(e.pointerType==='mouse'&&e.button!==0))return;
-    d={id:e.pointerId,y:e.clientY,t:Date.now(),dy:0,last:e.clientY,lt:Date.now(),v:0};
-    sh.classList.remove('snap');sh.classList.add('drag');
+    d={id:e.pointerId,y:e.clientY,dy:0,last:e.clientY,lt:performance.now(),v:0};py=0;
+    sh.classList.remove('snap');ov.classList.remove('snap');
+    sh.style.animation='none';          /* stays off until the sheet closes: re-enabling it would replay the slide-up and flash */
     try{h.setPointerCapture(e.pointerId)}catch(_){}
   });
   h.addEventListener('pointermove',e=>{
     if(!d||e.pointerId!==d.id)return;
-    d.dy=Math.max(0,e.clientY-d.y);
-    const now=Date.now();if(now>d.lt){d.v=(e.clientY-d.last)/(now-d.lt);d.last=e.clientY;d.lt=now}
-    sh.style.transform=`translateY(${d.dy}px)`;
-    ov.style.background=`rgba(20,20,15,${Math.max(0,.38*(1-d.dy/Math.max(300,sh.offsetHeight)))})`;
+    const ev=e.getCoalescedEvents?e.getCoalescedEvents():[];const last=ev.length?ev[ev.length-1]:e;
+    const y=last.clientY;d.dy=Math.max(0,y-d.y);py=d.dy;
+    const now=performance.now();if(now>d.lt){const v=(y-d.last)/(now-d.lt);d.v=d.v*.6+v*.4;d.last=y;d.lt=now}
+    if(!raf)raf=requestAnimationFrame(paint);
   });
   const end=e=>{
     if(!d||e.pointerId!==d.id)return;
-    const x=d;d=null;
-    if(e.type!=='pointercancel'&&(x.dy>110||(x.dy>30&&x.v>.6))){
-      sh.classList.remove('drag');sh.classList.add('snap');sh.style.transform='translateY(100%)';
-      setTimeout(()=>{closeOv('ov');reset()},200);
-    }else{sh.classList.remove('drag');sh.classList.add('snap');sh.style.transform='';ov.style.background='';setTimeout(()=>sh.classList.remove('snap'),220)}
+    const x=d;d=null;if(raf){cancelAnimationFrame(raf);raf=0}
+    sh.classList.add('snap');ov.classList.add('snap');
+    if(e.type!=='pointercancel'&&(x.dy>110||(x.dy>24&&x.v>.5))){
+      sh.style.transform=`translate3d(0,${sh.offsetHeight+40}px,0)`;ov.style.setProperty('--bo','0');
+      let done=false;const fin=()=>{if(done)return;done=true;closeOv('ov')};
+      sh.addEventListener('transitionend',fin,{once:true});setTimeout(fin,320);
+    }else{
+      sh.style.transform='translate3d(0,0,0)';ov.style.setProperty('--bo','1');
+    }
   };
   h.addEventListener('pointerup',end);h.addEventListener('pointercancel',end);
 })();
