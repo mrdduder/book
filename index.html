@@ -202,7 +202,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .seg{display:flex;background:var(--soft);border-radius:10px;padding:3px;margin-bottom:12px}
 .seg button{flex:1;border:0;background:none;border-radius:8px;padding:8px;font-weight:600;font-size:15px}
 .seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.2)}
-.sug{margin:-4px 0 10px;border:1px solid var(--edge);border-radius:10px;overflow-x:hidden;overflow-y:auto;max-height:min(42vh,340px);-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--card)}
+.sug{margin:-4px 0 10px;border:1px solid var(--edge);border-radius:10px;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--card)}
 .sug button{display:flex;width:100%;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 12px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;color:var(--ink)}
 .sug button:last-child{border-bottom:0}
 .sug button:active{background:rgba(121,166,0,.15)}
@@ -855,7 +855,7 @@ const nrm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLow
 const digs=s=>String(s||'').replace(/\D/g,'');
 let selClient='';
 function myClients(){const st=$('fSty').value;return [...Store.clients.values()].filter(c=>c.stylist===st)}
-function matchClients(q,lim=8){
+function matchClients(q,lim=30){
   const t=nrm(q).split(' ').filter(Boolean),d=digs(q);
   if(!t.length&&d.length<3)return[];
   const out=[];
@@ -877,7 +877,9 @@ function showSug(){
   const m=matchClients($('fName').value);
   if(!m.length){hideSug();return}
   $('sug').innerHTML=m.map(c=>`<button type="button" data-c="${esc(c.id)}"><b>${esc(c.name)}</b><small>${esc([c.phone,svName(c.service)].filter(Boolean).join(' · '))}</small></button>`).join('');
-  $('sug').hidden=false;
+  const sg=$('sug');sg.hidden=false;sg.scrollTop=0;sg.style.maxHeight='';
+  const bs=[...sg.children];
+  if(bs.length>6){sg.style.maxHeight=(bs.slice(0,6).reduce((a,b)=>a+b.offsetHeight,0)+16)+'px'}  /* exactly 6 names, plus a peek of the 7th so it's clear the list scrolls */
 }
 function drawHist(){
   const c=Store.clients.get(selClient),el=$('hist');
