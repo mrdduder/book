@@ -345,6 +345,7 @@ const DEFMENU=[
  {n:'Haircut',a:'HC',t:[45,0,0]},
  {n:'Men’s cut',a:'MC',t:[30,0,0]},
  {n:'Base color',a:'COL',t:[30,30,30]},
+ {n:'Color haircut',a:'COL+HC',t:[30,30,60]},
  {n:'Color + refresh',a:'C+R',t:[30,30,30]},
  {n:'Partial highlights',a:'WV',t:[30,30,30]},
  {n:'Full highlights',a:'FWV',t:[45,30,45]},
@@ -376,6 +377,10 @@ const lsGet=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let MENU=(()=>{try{const v=JSON.parse(lsGet('ash-menu','null'));if(Array.isArray(v)&&v.length)return v}catch(e){}return DEFMENU.map(x=>({...x,t:[...x.t]}))})();
 const S={date:todayIso(),stylist:'Ian',stylists:['Ian'],cols:1,remN:0,sheetOpen:false,view:lsGet('ash-view','day')==='week'?'week':'day',showClosed:lsGet('ash-showclosed','0')==='1'};
+/* one-time: add 'Color haircut' to a menu that was saved before it existed */
+try{if(!lsGet('ash-menu-add1','')){
+  if(!MENU.some(m=>String(m.n).toLowerCase()==='color haircut')){const i=MENU.findIndex(m=>m.n==='Base color');MENU.splice(i>=0?i+1:MENU.length,0,{n:'Color haircut',a:'COL+HC',t:[30,30,60]});lsSet('ash-menu',JSON.stringify(MENU))}
+  lsSet('ash-menu-add1','1')}}catch(e){}
 let WROW=22;
 const weekStart=s=>addDays(s,-parse(s).getDay());
 const visDates=()=>S.view==='week'?Array.from({length:7},(_,i)=>addDays(weekStart(S.date),i)):Array.from({length:S.cols},(_,i)=>addDays(S.date,i));
@@ -853,13 +858,32 @@ function peek(id){
     if(digs(a.phone).length>=7)c.innerHTML+=`<a class="tx rb${a.reminded?' done':''}" id="pvT" href="${esc(smsHref(a))}">${a.reminded?'Confirm appointment again':'Confirm appointment'}</a><div class="rs">${esc(remMsg(a))} · <a href="#" id="pvCp" style="color:inherit;text-decoration:underline">Copy</a>${a.reminded?'<br>Confirmation texted '+new Date(a.reminded).toLocaleDateString(undefined,{month:'short',day:'numeric'}):''}</div>`;
     else c.innerHTML+=`<a class="tx rb" id="pvAdd" href="#">Confirm appointment</a><div class="rs">No phone number saved yet. Tap the button to add one, then confirm.</div>`;
   }
-  c.innerHTML+=`<div class="acts">${a.kind==='block'?'':`<button id="pvD">${a.done?'Un-slash':'Mark done /'}</button>`}<button class="pri" id="pvE">Edit</button></div>`;
+  c.innerHTML+=(a.kind==='block'?'':`<button class="mb" id="pvR" style="margin-top:12px">Rebook same as this</button>`)+`<div class="acts">${a.kind==='block'?'':`<button id="pvD">${a.done?'Un-slash':'Mark done /'}</button>`}<button class="pri" id="pvE">Edit</button></div>`;
   $('pvE').onclick=()=>openEdit(id);
+  const pr=$('pvR');if(pr)pr.onclick=()=>rebookMenu(a);
   const pt=$('pvT');if(pt)pt.onclick=()=>{markReminded(a)};
   const pc=$('pvCp');if(pc)pc.onclick=e=>{e.preventDefault();copyMsg(a)};
   const pa=$('pvAdd');if(pa)pa.onclick=e=>{e.preventDefault();openEdit(id);setTimeout(()=>$('fPhone').focus(),250)};
   const d=$('pvD');if(d)d.onclick=async()=>{try{await putAppt({...a,done:!a.done,updated:Date.now()});closeOv('pv')}catch(e){toast(errMsg(e))}};
   openOv('pv');
+}
+
+/* ---------- rebook same as last time ---------- */
+const rbLbl=iso=>parse(iso).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+function rebookMenu(a){
+  const c=$('pvC'),fn=String(a.name||'').trim().split(/\s+/)[0]||'client';
+  c.innerHTML=`<h3>Rebook ${esc(fn)}</h3><div class="m">Same service, price, notes, time and length. Pick when:</div>`+
+    [4,5,6,8,10,12].map(n=>`<button class="mb" data-w="${n}">${n} weeks · ${esc(rbLbl(addDays(a.date,7*n)))}</button>`).join('')+
+    `<div class="f" style="margin:12px 0 6px">Or pick a date</div><input type="date" id="rbD" min="${todayIso()}" style="width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid var(--edge);border-radius:10px;background:var(--card);color:var(--ink);font:inherit;min-height:44px">`+
+    `<div class="acts"><button class="pri" id="rbX">Back</button></div>`;
+  const go=date=>{
+    S.sheetOpen=true;closeOv('pv');
+    fillSheet({mode:'appt',date,stylist:a.stylist,start:a.start,dur:a.dur,ph:a.ph||null,name:a.name,phone:a.phone,service:a.service,price:a.price,notes:a.notes,noText:a.noText});
+    openOv('ov');
+  };
+  c.querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>go(addDays(a.date,7*(+b.dataset.w))));
+  $('rbD').onchange=e=>{if(e.target.value)go(e.target.value)};
+  $('rbX').onclick=()=>peek(a.id);
 }
 
 /* ---------- long-press menu: edit or delete ---------- */
