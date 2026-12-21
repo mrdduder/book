@@ -133,6 +133,24 @@ button{font:inherit;color:inherit;cursor:pointer}
 .vseg button{border:0;background:none;padding:4px 13px;font-weight:600;font-size:14px;color:var(--ink)}
 .vseg button.on{background:var(--ink);color:var(--paper)}
 .wk{flex:1;min-width:0;position:relative}
+.mo{flex:1;min-width:0;position:relative}
+.mo .dt{font-size:16px}
+.mo .dc{flex-direction:column;align-items:center;justify-content:center;gap:0}
+.mo .dn{line-height:1.1}
+.mdw{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--paper);border-bottom:1px solid var(--bl)}
+.mdw span{text-align:center;font-size:10px;letter-spacing:.08em;color:var(--muted);font-weight:600;padding:4px 0}
+.mdw span.cld{opacity:.6}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-height:220px}
+.mcell{border:0;border-right:1px solid var(--bl);border-bottom:1px solid var(--bl);background:none;padding:2px 2px 1px;display:flex;flex-direction:column;align-items:stretch;gap:2px;min-width:0;min-height:0;overflow:hidden;color:var(--ink);text-align:left;font:inherit}
+.mcell:nth-child(7n){border-right:0}
+.mcell.out{opacity:.32}
+.mcell.cld{background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.mcell.sel .mdn:not(.td){box-shadow:inset 0 0 0 1.5px var(--ink)}
+.mdn{font-weight:500;font-size:13px;width:22px;height:22px;line-height:22px;border-radius:50%;text-align:center;flex:none;align-self:flex-start}
+.mdn.td{background:var(--g);color:#fff}
+.mc{display:block;font-size:10px;line-height:14px;padding:0 3px;border-radius:3px;border-left:3px solid;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.mc.dn{text-decoration:line-through;opacity:.6}
+.mmore{font-size:10px;line-height:12px;color:var(--muted);padding-left:2px;white-space:nowrap}
 .wk .dt{font-size:15px}
 .wheads{position:sticky;top:42px;z-index:19;display:flex;background:var(--paper);border-bottom:1px solid var(--bl)}
 .wgut{width:26px;flex:none}
@@ -434,15 +452,16 @@ const newId=()=>'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,6
 const lsGet=(k,d)=>{try{return localStorage.getItem(k)||d}catch(e){return d}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 let MENU=(()=>{try{const v=JSON.parse(lsGet('ash-menu','null'));if(Array.isArray(v)&&v.length)return v}catch(e){}return DEFMENU.map(x=>({...x,t:[...x.t]}))})();
-const S={date:todayIso(),stylist:'Ian',stylists:['Ian'],cols:1,remN:0,sheetOpen:false,view:lsGet('ash-view','day')==='week'?'week':'day',showClosed:lsGet('ash-showclosed','0')==='1'};
+const S={date:todayIso(),stylist:'Ian',stylists:['Ian'],cols:1,remN:0,sheetOpen:false,view:['week','month'].includes(lsGet('ash-view','day'))?lsGet('ash-view','day'):'day',showClosed:lsGet('ash-showclosed','0')==='1'};
 /* one-time: add 'Color haircut' to a menu that was saved before it existed */
 try{if(!lsGet('ash-menu-add1','')){
   if(!MENU.some(m=>String(m.n).toLowerCase()==='color haircut')){const i=MENU.findIndex(m=>m.n==='Base color');MENU.splice(i>=0?i+1:MENU.length,0,{n:'Color haircut',a:'COL+HC',t:[30,30,60]});lsSet('ash-menu',JSON.stringify(MENU))}
   lsSet('ash-menu-add1','1')}}catch(e){}
 let WROW=22;
 const weekStart=s=>addDays(s,-parse(s).getDay());
-const visDates=()=>S.view==='week'?Array.from({length:7},(_,i)=>addDays(weekStart(S.date),i)):Array.from({length:S.cols},(_,i)=>addDays(S.date,i));
-const stepN=()=>S.view==='week'?7:S.cols;
+const monthDates=()=>{const d=parse(S.date),f=new Date(d.getFullYear(),d.getMonth(),1),last=new Date(f.getFullYear(),f.getMonth()+1,0),rows=Math.ceil((f.getDay()+last.getDate())/7),st=addDays(iso(f),-f.getDay());return Array.from({length:rows*7},(_,i)=>addDays(st,i))};
+const visDates=()=>S.view==='month'?monthDates():S.view==='week'?Array.from({length:7},(_,i)=>addDays(weekStart(S.date),i)):Array.from({length:S.cols},(_,i)=>addDays(S.date,i));
+const stepN=()=>S.view==='month'?1:S.view==='week'?7:S.cols;
 const rowH=()=>S.view==='week'?WROW:ROW;
 const wide=window.matchMedia('(min-width:700px)');
 const Store={mode:'pending',db:null,cache:new Map(),subs:new Map(),local:{appts:{},stylists:null,clients:{}},clients:new Map()};
@@ -624,19 +643,47 @@ function weekHTML(){
    `<div class="wheads"><div class="wgut"></div>${heads}</div>`+
    `<div class="wbody"><div class="wt">${tl}</div>${cols}</div></section>`;
 }
+function monthHTML(){
+  const t=todayIso(),d0=parse(S.date),cur=d0.getMonth(),dates=monthDates();
+  const mine=d=>(Store.cache.get(d)||[]).filter(a=>a.stylist===S.stylist);
+  let total=0;
+  const cells=dates.map((d,i)=>{
+    const dd=parse(d),out=dd.getMonth()!==cur,dow=i%7,L=layoutDay(mine(d)),n=L.appts.length;
+    if(!out)total+=n;
+    const chips=L.appts.slice(0,3).map(a=>{const c=L.info.get(a.id).c,fn=String(a.name||'').trim().split(/\s+/)[0]||'•';return `<span class="mc${a.done?' dn':''}" style="background:${rgbaC(c,Math.min(.9,alphaOf(a)+.15))};border-left-color:${rgbaC(c,1)}">${esc(fn)}</span>`}).join('');
+    const more=n>3?`<span class="mmore">+${n-3} more</span>`:'';
+    const blk=L.blocks.length&&!n?`<span class="mmore">${esc(L.blocks[0].label||'Off')}</span>`:'';
+    return `<button class="mcell${out?' out':''}${dow<2&&!n?' cld':''}${d===S.date?' sel':''}" data-day="${d}" aria-label="Open ${MON[dd.getMonth()]} ${dd.getDate()}${n?', '+n+' appointment'+(n===1?'':'s'):''}"><b class="mdn${d===t?' td':''}">${dd.getDate()}</b>${chips}${more}${blk}</button>`;
+  }).join('');
+  const rows=dates.length/7;
+  return `<section class="mo"><div class="dh">`+
+   `<button class="nav" data-go="-1" aria-label="Previous month">‹</button>`+
+   `<div class="dc" style="justify-content:center"><div class="dt"><b>${MONL[cur].charAt(0)+MONL[cur].slice(1).toLowerCase()}</b> ${d0.getFullYear()}</div><div class="dn">${total} booking${total===1?'':'s'}</div></div>`+
+   `<button class="nav" data-go="1" aria-label="Next month">›</button></div>`+
+   `<div class="mdw">${DOW.map((x,i)=>`<span class="${i<2?'cld':''}">${x}</span>`).join('')}</div>`+
+   `<div class="mgrid" style="grid-template-rows:repeat(${rows},minmax(0,1fr))">${cells}</div></section>`;
+}
+function fitMonth(){
+  const sc=$('sc'),g=document.querySelector('.mgrid');if(!g||!sc.clientHeight)return;
+  const top=g.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop;sc.scrollTop=0;
+  const h=Math.max(220,Math.floor(sc.clientHeight-top-2));
+  if(g.dataset.h!==String(h)){g.dataset.h=h;g.style.height=h+'px'}
+}
 function render(dir){
   S.cols=wide.matches?2:1;
   $('ms').innerHTML=msHTML();
-  $('ms').style.display=S.view==='week'?'none':'';
-  $('sc').style.overflowY=S.view==='week'?'hidden':'';$('sc').style.touchAction=S.view==='week'?'none':'';
-  $('chips').innerHTML=`<div class="vseg" id="vseg"><button data-view="day" class="${S.view==='day'?'on':''}">Day</button><button data-view="week" class="${S.view==='week'?'on':''}">Week</button></div>`+
+  const fixed=S.view!=='day';
+  $('ms').style.display=fixed?'none':'';
+  $('sc').style.overflowY=fixed?'hidden':'';$('sc').style.touchAction=fixed?'none':'';
+  $('chips').innerHTML=`<div class="vseg" id="vseg"><button data-view="day" class="${S.view==='day'?'on':''}">Day</button><button data-view="week" class="${S.view==='week'?'on':''}">Week</button><button data-view="month" class="${S.view==='month'?'on':''}">Month</button></div>`+
     S.stylists.map(n=>`<button class="chip${n===S.stylist?' on':''}" data-sty="${esc(n)}">${esc(n)}</button>`).join('')+`<button class="chip" data-sty="+">＋</button><button class="chip${S.remN?' on':''}" data-rem="1">✉ Reminders${S.remN?' ('+S.remN+')':''}</button>`;
   const p=$('pages');
-  p.innerHTML=S.view==='week'?weekHTML():Array.from({length:S.cols},(_,i)=>colHTML(addDays(S.date,i),i)).join('');
+  p.innerHTML=S.view==='month'?monthHTML():S.view==='week'?weekHTML():Array.from({length:S.cols},(_,i)=>colHTML(addDays(S.date,i),i)).join('');
   if(dir){p.classList.remove('fl','fr');void p.offsetWidth;p.classList.add(dir==='l'?'fl':'fr')}
   fitWeek();
 }
 function fitWeek(){
+  if(S.view==='month'){fitMonth();return}
   const wk=S.view==='week',sc=$('sc'),el=document.querySelector('.wbody');
   if(!wk){if(ROW!==26){ROW=26;render()}return}
   if(!el||!sc.clientHeight)return;
@@ -648,15 +695,20 @@ function fitWeek(){
 }
 try{new ResizeObserver(()=>fitWeek()).observe($('sc'))}catch(e){}
 function startScroll(){
+  if(S.view==='month'){$('sc').scrollTop=0;return}
   const d=new Date(),nm=d.getHours()*60+d.getMinutes();
   scrollToTime(S.date===todayIso()&&nm>=START+60&&nm<END?Math.floor((nm-60)/15)*15:START);
 }
 function setView(v){
   if(S.view===v)return;
-  S.view=v;lsSet('ash-view',v);watch();render();startScroll();
+  S.view=v;lsSet('ash-view',v);watch();render();if(v==='month')$('sc').scrollTop=0;else startScroll();
 }
 function scrollToTime(min){const sc=$('sc');sc.scrollTop=$('ms').offsetHeight+Math.max(0,(min-START)/15*rowH())}
-function go(n){S.date=addDays(S.date,n);watch();render(n>0?'l':'r')}
+function go(n){
+  if(S.view==='month'){const d=parse(S.date),f=new Date(d.getFullYear(),d.getMonth()+n,1),t=new Date();S.date=(f.getFullYear()===t.getFullYear()&&f.getMonth()===t.getMonth())?todayIso():iso(f)}
+  else S.date=addDays(S.date,n);
+  watch();render(n>0?'l':'r')
+}
 function toToday(){
   S.date=todayIso();watch();render();startScroll();
 }
