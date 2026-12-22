@@ -1037,7 +1037,7 @@ function peek(id){
   c.innerHTML+=(a.kind==='block'?'':`<button class="mb" id="pvR" style="margin-top:12px">Rebook same as this</button>`)+`<div class="acts">${a.kind==='block'?'':`<button id="pvD">${a.done?'Un-slash':'Mark done /'}</button>`}<button class="pri" id="pvE">Edit</button></div>`;
   $('pvE').onclick=()=>openEdit(id);
   const pr=$('pvR');if(pr)pr.onclick=()=>rebookMenu(a);
-  const pt=$('pvT');if(pt)pt.onclick=()=>{markReminded(a)};
+  const pt=$('pvT');if(pt)pt.onclick=()=>{markReminded(a);setTimeout(()=>closeOv('pv'),250)};
   const pc=$('pvCp');if(pc)pc.onclick=e=>{e.preventDefault();copyMsg(a)};
   const pa=$('pvAdd');if(pa)pa.onclick=e=>{e.preventDefault();openEdit(id);setTimeout(()=>$('fPhone').focus(),250)};
   const d=$('pvD');if(d)d.onclick=async()=>{try{await putAppt({...a,done:!a.done,updated:Date.now()});closeOv('pv')}catch(e){toast(errMsg(e))}};
