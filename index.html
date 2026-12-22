@@ -608,9 +608,11 @@ function apptHTML(a,info,wk){
     for(const g of info.segs){
       const y1=(g.s-a.start)/15*RH,y2=(g.e-a.start)/15*RH;
       if(g.cov.length){
-        const cols=[info.c,...g.cov.map(b=>b.color!=null?b.color:0)],mal=Math.min(.85,Math.max(al,...g.cov.map(alphaOf))+.25);
+        const cols=[info.c,...g.cov.map(b=>b.color!=null?b.color:0)],mal=Math.min(.9,Math.max(al,...g.cov.map(alphaOf))+.32),n=cols.length;
+        const gs=cols.map((c,i)=>{const col=rgbaC(c,mal),pos=Math.round(i/(n-1||1)*100);return i===0?`${col} 0% 18%`:i===n-1?`${col} 82% 100%`:`${col} ${pos}%`}).join(',');
+        const edge='color-mix(in srgb,var(--ink) 38%,transparent)';
         stops.push(`transparent ${y1}px ${y2}px`);
-        stripes.push(`linear-gradient(100deg,${cols.map(c=>rgbaC(c,mal)).join(',')}) 0 ${y1}px/100% ${y2-y1}px no-repeat`);
+        stripes.push(`linear-gradient(${edge},${edge}) 0 ${y1}px/100% 1px no-repeat`,`linear-gradient(${edge},${edge}) 0 ${y2-1}px/100% 1px no-repeat`,`linear-gradient(100deg,${gs}) 0 ${y1}px/100% ${y2-y1}px no-repeat`);
       }else{const ga=g.ph==='gap';stops.push(ga?`${rgbaC(info.c,Math.min(.14,al*.35))} ${y1}px ${y2}px`:`${rgbaC(info.c,al)} ${y1}px ${y2}px`)}
     }
     bg=[...stripes,`linear-gradient(to bottom,${stops.join(',')})`].join(',');
