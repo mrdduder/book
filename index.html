@@ -11,7 +11,29 @@
 <meta name="apple-mobile-web-app-title" content="Appointment Scheduler">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="theme-color" content="#79A600">
-<script>try{var _t=localStorage.getItem("ash-theme")||"auto";document.documentElement.dataset.theme=_t==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t}catch(e){}</script>
+<script>
+(function(){var D=document.documentElement,LS=function(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}};
+var K=["p","onp","pc","opc","sf","sc","sch","ov","ink","mu"];
+function pk(a){var o={};for(var i=0;i<K.length;i++)o[K[i]]=a[i];return o}
+var PRE={
+slate:{L:pk(["#1B1B1F","#ffffff","#E1E2EC","#191C22","#FAF9FD","#F0EFF4","#E9E8ED","#C5C6D0","#1B1B1F","#5C5E66"]),D:pk(["#E3E2E6","#1B1B1F","#33343B","#E1E2EC","#000000","#111114","#1C1C20","#2E2F36","#E4E2E6","#A9AAB3"])},
+copper:{L:pk(["#9A4521","#ffffff","#FFDBCB","#380D00","#FFF8F5","#F9EDE7","#F2E5DE","#DCC8BE","#201A17","#6B5A52"]),D:pk(["#FFB694","#58200A","#5E2A12","#FFDBCB","#000000","#140F0C","#221A16","#3B2D26","#EDE0DA","#BBA79D"])},
+indigo:{L:pk(["#4355B9","#ffffff","#DEE0FF","#00105C","#FEFBFF","#F3F0F8","#ECEAF2","#C8C6D2","#1B1B21","#5E5D68"]),D:pk(["#BAC3FF","#08218A","#293CA0","#DEE0FF","#000000","#111116","#1C1C23","#2F2F3A","#E4E1E9","#AAA9B6"])},
+teal:{L:pk(["#006A60","#ffffff","#9CF2E3","#00201C","#F4FBF9","#E9F2F0","#E3ECEA","#BFC9C6","#161D1C","#53605D"]),D:pk(["#53DBC9","#003731","#005048","#9CF2E3","#000000","#0D1413","#19211F","#2C3836","#DDE4E1","#A0ADAA"])}};
+function hs(h,s,l){return"hsl("+Math.round(h)+","+Math.round(s)+"%,"+Math.round(l)+"%)"}
+function hue(x){var m=/^#?([0-9a-f]{6})$/i.exec(x||"");if(!m)return[225,50];var n=parseInt(m[1],16),r=(n>>16&255)/255,g=(n>>8&255)/255,b=(n&255)/255,mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn,h=0;if(d){h=mx==r?((g-b)/d)%6:mx==g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}var l=(mx+mn)/2,s=d?d/(1-Math.abs(2*l-1)):0;return[h,s*100]}
+function tonal(hex,dk){var a=hue(hex),h=a[0],s=Math.max(30,Math.min(85,a[1]));
+if(!dk)return{p:hs(h,s,36),onp:"#ffffff",pc:hs(h,Math.min(s,70),90),opc:hs(h,s,13),sf:hs(h,30,98),sc:hs(h,22,94),sch:hs(h,20,91),ov:hs(h,14,80),ink:hs(h,14,11),mu:hs(h,8,38)};
+return{p:hs(h,Math.max(45,s),76),onp:hs(h,60,15),pc:hs(h,Math.min(s,55),26),opc:hs(h,70,90),sf:"#000000",sc:hs(h,16,7),sch:hs(h,14,12),ov:hs(h,11,20),ink:hs(h,8,89),mu:hs(h,6,66)}}
+window.ashStyle=function(){var st=LS("ash-style","slate"),dk=D.dataset.theme==="dark";
+if(st!=="classic"&&st!=="custom"&&!PRE[st])st="slate";
+D.dataset.style=st;var pal=st==="classic"?null:st==="custom"?tonal(LS("ash-custom","#4355b9"),dk):PRE[st][dk?"D":"L"];
+if(pal&&st==="custom"){var al=Math.max(25,Math.min(100,parseInt(LS("ash-calpha","100"),10)||100));if(al<100){pal.p="color-mix(in srgb,"+pal.p+" "+al+"%,transparent)";pal.pc="color-mix(in srgb,"+pal.pc+" "+al+"%,transparent)"}}
+for(var i=0;i<K.length;i++){if(pal)D.style.setProperty("--m-"+K[i],pal[K[i]]);else D.style.removeProperty("--m-"+K[i])}
+var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=pal?pal.sf:(dk?"#000000":"#efede6")};
+try{var _t=LS("ash-theme","auto");D.dataset.theme=_t==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):_t}catch(e){}
+window.ashStyle()})();
+</script>
 <meta name="claude:search" content="A paper-planner style appointment book for a hair salon, with day and week views and a dark mode. Scroll a day page from 8 AM to 8 PM in 15-minute rows, swipe left or right to turn to another day, tap a time to add a booking and long-press a booking to edit it. Looks like a spiral-bound at-a-glance day planner with handwritten names, circled start times and a slash when done.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -371,7 +393,18 @@ button{font:inherit;color:inherit;cursor:pointer}
  <div class="sh" role="dialog" aria-modal="true" aria-label="Menu">
   <div class="sh-h"><h2>Book settings</h2><button class="x" id="mnX" aria-label="Close">✕</button></div>
   <div class="f" style="margin-bottom:6px">Appearance</div>
-  <div class="seg" id="thm"><button data-t="auto">Auto</button><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
+  <label class="ck"><input type="checkbox" id="cAuto"> Switch light / dark automatically (matches my iPhone)</label>
+  <div class="seg" id="thm"><button data-t="light">Light</button><button data-t="dark">Dark</button></div>
+  <div class="f" style="margin:10px 0 6px">Color</div>
+  <div class="sty" id="sty">
+   <button type="button" data-s="slate" style="--c:#1B1B1F"><i></i>Slate</button>
+   <button type="button" data-s="copper" style="--c:#9A4521"><i></i>Copper</button>
+   <button type="button" data-s="indigo" style="--c:#4355B9"><i></i>Indigo</button>
+   <button type="button" data-s="teal" style="--c:#006A60"><i></i>Teal</button>
+   <button type="button" data-s="classic" style="--c:#79A600"><i></i>Classic</button>
+   <label data-s="custom" class="cu"><i></i>Custom<input type="color" id="cCol" value="#4355b9" aria-label="Pick any color"></label>
+  </div>
+  <div class="calp" id="cAlpRow"><span>See-through</span><input type="range" id="cAlp" min="25" max="100" step="5" aria-label="Custom color transparency"><span>Solid</span></div>
   <label class="ck"><input type="checkbox" id="cShow"> Show Sunday &amp; Monday in week view</label>
   <div class="f" style="margin-bottom:6px">Add a stylist</div>
   <div class="mnl"><input id="fNewSty" placeholder="Stylist name" autocomplete="off" autocapitalize="words"><button id="bAddSty">Add</button></div>
@@ -1429,10 +1462,19 @@ const mqD=matchMedia('(prefers-color-scheme: dark)');
 function applyTheme(){
   const t=lsGet('ash-theme','auto');
   document.documentElement.dataset.theme=t==='auto'?(mqD.matches?'dark':'light'):t;
+  if(window.ashStyle)window.ashStyle();
   document.querySelectorAll('#thm button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  $('cAuto').checked=t==='auto';$('thm').style.display=t==='auto'?'none':'flex';
+  const st=document.documentElement.dataset.style,cu=lsGet('ash-custom','#4355b9');
+  document.querySelectorAll('#sty [data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===st));
+  $('cCol').value=cu;$('cAlpRow').style.display=st==='custom'?'flex':'none';$('cAlp').value=lsGet('ash-calpha','100');const ci=document.querySelector('#sty .cu i');ci.style.background=st==='custom'?cu:'';
 }
 mqD.addEventListener('change',applyTheme);
 $('thm').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;lsSet('ash-theme',b.dataset.t);applyTheme()});
+$('cAuto').addEventListener('change',e=>{lsSet('ash-theme',e.target.checked?'auto':document.documentElement.dataset.theme);applyTheme()});
+$('sty').addEventListener('click',e=>{const b=e.target.closest('button[data-s]');if(!b)return;lsSet('ash-style',b.dataset.s);applyTheme()});
+$('cAlp').addEventListener('input',e=>{lsSet('ash-calpha',e.target.value);applyTheme()});
+$('cCol').addEventListener('input',e=>{lsSet('ash-custom',e.target.value);lsSet('ash-style','custom');applyTheme()});
 $('cShow').checked=S.showClosed;
 $('cShow').addEventListener('change',e=>{S.showClosed=e.target.checked;lsSet('ash-showclosed',S.showClosed?'1':'0');render()});
 applyTheme();
@@ -1536,5 +1578,50 @@ if(window.claude&&window.claude.hot&&window.claude.hot.snapshot)window.claude.ho
 if(window.claude&&window.claude.hot&&window.claude.hot.ready)window.claude.hot.ready(start);else start((window.claude&&window.claude.hot&&window.claude.hot.data)||{});
 </script>
 <script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<style>
+/* ---------- Material skin (all styles except Classic) ---------- */
+html[data-style]:not([data-style="classic"]){--g:var(--m-p);--gd:var(--m-p);--paper:var(--m-sf);--bar:var(--m-sf);--bg:var(--m-sf);--card:var(--m-sch);--soft:var(--m-sc);--band:var(--m-sc);--bl:var(--m-ov);--edge:var(--m-ov);--line:var(--m-ov);--ink:var(--m-ink);--muted:var(--m-mu);--ring:var(--m-mu);--hour:var(--m-mu);--tl:var(--m-mu)}
+html[data-style]:not([data-style="classic"]) .bar{border-bottom:0!important;padding-bottom:10px!important}
+html[data-style]:not([data-style="classic"]) .book{box-shadow:none!important;border-radius:28px 28px 0 0;overflow:hidden}
+html[data-style]:not([data-style="classic"]) .brand{font-size:15px!important}
+html[data-style]:not([data-style="classic"]) button.today,html[data-style]:not([data-style="classic"]) .acts .pri,html[data-style]:not([data-style="classic"]) .tx{background:var(--m-p)!important;color:var(--m-onp)!important;box-shadow:none!important;border:0!important;border-radius:999px!important;font-weight:600!important;letter-spacing:.01em}
+html[data-style]:not([data-style="classic"]) .acts button{border-radius:999px!important;padding:15px!important;font-weight:600!important;background:var(--m-pc)!important;color:var(--m-opc)!important;border:0!important}
+html[data-style]:not([data-style="classic"]) .acts .pri{background:var(--m-p)!important;color:var(--m-onp)!important}
+html[data-style]:not([data-style="classic"]) .acts .del{background:transparent!important;color:#B3261E!important}
+html[data-style]:not([data-style="classic"]) .acts .del.arm{background:#B3261E!important;color:#fff!important}
+html[data-style]:not([data-style="classic"]) .ico{border:0!important;background:var(--m-pc)!important;color:var(--m-opc)!important;width:38px!important;height:38px!important}
+html[data-style]:not([data-style="classic"]) .vseg{border:1px solid var(--m-ov)!important;border-radius:999px!important;background:transparent!important;overflow:hidden;box-shadow:none!important}
+html[data-style]:not([data-style="classic"]) .vseg button{background:transparent!important;color:var(--m-ink)!important;font-weight:600!important;border-radius:0!important}
+html[data-style]:not([data-style="classic"]) .vseg button.on{background:var(--m-pc)!important;color:var(--m-opc)!important}
+html[data-style]:not([data-style="classic"]) .chip{border:1px solid var(--m-ov)!important;background:transparent!important;color:var(--m-ink)!important;font-weight:600!important}
+html[data-style]:not([data-style="classic"]) .chip.on{background:var(--m-pc)!important;color:var(--m-opc)!important;border-color:transparent!important}
+html[data-style]:not([data-style="classic"]) .dh{margin:6px 10px 6px!important;border-radius:22px!important;border:0!important;background:var(--m-sc)!important;height:46px!important;box-shadow:none!important}
+html[data-style]:not([data-style="classic"]) .dh.today{background:var(--m-pc)!important;color:var(--m-opc)!important;box-shadow:none!important}
+html[data-style]:not([data-style="classic"]) .dh *{color:inherit}
+html[data-style]:not([data-style="classic"]) .mdn.td,html[data-style]:not([data-style="classic"]) .wdh.td b,html[data-style]:not([data-style="classic"]) .mg .sel,html[data-style]:not([data-style="classic"]) .cs button.on,html[data-style]:not([data-style="classic"]) .pkg button.sel{background:var(--m-p)!important;color:var(--m-onp)!important;border-color:var(--m-p)!important}
+html[data-style]:not([data-style="classic"]) .mm.cur .mt{background:var(--m-pc)!important;color:var(--m-opc)!important;border-radius:6px}
+html[data-style]:not([data-style="classic"]) .ap{border-radius:12px!important;overflow:hidden}
+html[data-style]:not([data-style="classic"]) .sh{border-radius:28px 28px 0 0!important;background:var(--m-sc)!important;box-shadow:none!important}
+html[data-style]:not([data-style="classic"]) #ov .sh-h,html[data-style]:not([data-style="classic"]) #mnu .sh-h{background:var(--m-sc)!important}
+html[data-style]:not([data-style="classic"]) .pv{border-radius:24px!important;background:var(--m-sch)!important;box-shadow:0 8px 30px rgba(0,0,0,.35)!important}
+html[data-style]:not([data-style="classic"]) .f input,html[data-style]:not([data-style="classic"]) .f select,html[data-style]:not([data-style="classic"]) .f textarea,html[data-style]:not([data-style="classic"]) .mnl input{border:0!important;border-radius:14px!important;background:var(--m-sch)!important;padding:13px 14px!important}
+html[data-style]:not([data-style="classic"]) .seg{background:var(--m-sch)!important;border-radius:999px!important}
+html[data-style]:not([data-style="classic"]) .seg button{border-radius:999px!important}
+html[data-style]:not([data-style="classic"]) .seg button.on{background:var(--m-pc)!important;color:var(--m-opc)!important;box-shadow:none!important}
+html[data-style]:not([data-style="classic"]) .hist{border-left:0!important;border-radius:14px!important;background:var(--m-pc)!important;color:var(--m-opc)!important}
+html[data-style]:not([data-style="classic"]) .mb,html[data-style]:not([data-style="classic"]) .mnl button{border:0!important;background:var(--m-sch)!important;border-radius:16px!important}
+html[data-style]:not([data-style="classic"]) .wday.td{background:color-mix(in srgb,var(--m-p) 14%,transparent)!important}
+html[data-style]:not([data-style="classic"]) .r:active{background:color-mix(in srgb,var(--m-p) 14%,transparent)!important}
+html[data-style]:not([data-style="classic"]) .sug button:active{background:color-mix(in srgb,var(--m-p) 14%,transparent)!important}
+html[data-style]:not([data-style="classic"]) .sty .on{outline-color:var(--m-p)!important}
+.pv .acts button{white-space:nowrap}.pv .acts #pvD{flex:1.3}.pv .acts .pri{flex:1.6}
+.sty{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.sty button,.sty label{border:1px solid var(--edge);background:var(--card);border-radius:16px;padding:10px 6px;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:600;font-size:13px;position:relative;color:var(--ink);overflow:hidden}
+.sty i{width:30px;height:30px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(128,128,128,.4)}
+.sty .cu i{background:conic-gradient(#e84343,#f6d000,#79a600,#18a999,#2f8fd8,#a05ad2,#e84393,#e84343)}
+.sty .on{outline:2px solid var(--g);outline-offset:-2px}
+.calp{display:none;align-items:center;gap:10px;margin:-2px 0 12px;font-size:13px;color:var(--muted)}.calp input{flex:1;min-width:0;accent-color:var(--g)}
+.sty input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
+</style>
 </body>
 </html>
