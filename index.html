@@ -973,7 +973,7 @@ const DAYL=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturda
 function remMsg(a){
   const d=parse(a.date),t=todayIso(),when=a.date===t?'today':a.date===addDays(t,1)?'tomorrow':`${DAYL[d.getDay()]}, ${MON[d.getMonth()][0]+MON[d.getMonth()].slice(1).toLowerCase()} ${d.getDate()}`;
   const first=String(a.name||'').trim().split(/\s+/)[0]||'there';
-  const v={first,when,time:fmtT(a.start).replace(':00 ',' '),day:DAYL[d.getDay()],date:`${MON[d.getMonth()][0]+MON[d.getMonth()].slice(1).toLowerCase()} ${d.getDate()}`,service:svName(a.service),stylist:a.stylist||S.stylist};
+  const v={first,when,time:fmtT(a.start).replace(/ ?[ap]m$/,'').replace(':00',''),day:DAYL[d.getDay()],date:`${MON[d.getMonth()][0]+MON[d.getMonth()].slice(1).toLowerCase()} ${d.getDate()}`,service:svName(a.service),stylist:a.stylist||S.stylist};
   return remTpl.replace(/\{(\w+)\}/g,(m,k)=>k in v?v[k]:m);
 }
 function smsHref(a){
