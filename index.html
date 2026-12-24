@@ -747,7 +747,7 @@ function render(dir){
   $('ms').style.display=fixed?'none':'';
   $('sc').style.overflowY=fixed?'hidden':'';$('sc').style.touchAction=fixed?'none':'';
   $('chips').innerHTML=`<div class="vseg" id="vseg"><button data-view="day" class="${S.view==='day'?'on':''}">Day</button><button data-view="week" class="${S.view==='week'?'on':''}">Week</button><button data-view="month" class="${S.view==='month'?'on':''}">Month</button></div>`+
-    `<button class="chip" data-srch="1" aria-label="Search appointments"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>`+S.stylists.map(n=>`<button class="chip${n===S.stylist?' on':''}" data-sty="${esc(n)}">${esc(n)}</button>`).join('')+`<button class="chip" data-sty="+">＋</button><button class="chip${S.remN?' on':''}" data-rem="1">✉ Reminders${S.remN?' ('+S.remN+')':''}</button>`;
+    `<button class="chip" data-srch="1" aria-label="Search appointments"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>`+(S.stylists.length>1?S.stylists:[]).map(n=>`<button class="chip${n===S.stylist?' on':''}" data-sty="${esc(n)}">${esc(n)}</button>`).join('')+`<button class="chip" data-sty="+">＋</button><button class="chip${S.remN?' on':''}" data-rem="1">✉ Reminders${S.remN?' ('+S.remN+')':''}</button>`;
   const p=$('pages');
   p.innerHTML=S.view==='month'?monthHTML():S.view==='week'?weekHTML():Array.from({length:S.cols},(_,i)=>colHTML(addDays(S.date,i),i)).join('');
   if(dir){p.classList.remove('fl','fr');void p.offsetWidth;p.classList.add(dir==='l'?'fl':'fr')}
@@ -1686,7 +1686,7 @@ html[data-style]:not([data-style="classic"]) .mm .mt{letter-spacing:.12em;font-w
 .srr .l2{font-size:14px;color:var(--muted);margin-top:2px}
 .srr:active{background:color-mix(in srgb,var(--g) 14%,transparent)}
 .srn{padding:18px 4px;color:var(--muted)}
-.chip svg{display:block}.chips .chip[data-srch]{display:inline-flex;align-items:center;padding:4px 11px}
+.chip svg{display:block}.chips .chip[data-srch]{display:inline-flex;align-items:center;padding:6px 16px}
 html[data-style]:not([data-style="classic"]) .ov.top .sh{border-radius:0 0 28px 28px!important}
 html[data-style]:not([data-style="classic"]) .srq{border:0!important;background:var(--m-sch)!important}
 .pv .acts button{white-space:nowrap}.pv .acts #pvD{flex:1.3}.pv .acts .pri{flex:1.6}
