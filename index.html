@@ -803,11 +803,26 @@ function buildSelects(){
 let mode='appt',editId='',armed=false,curHex='#79a600',curAlpha=.4,colorTouched=false;
 const GRAY='#8a8a84';
 function lastAlpha(){try{const v=parseFloat(localStorage.getItem('ash-alpha'));return v>=.1&&v<=.9?v:.4}catch(e){return .4}}
+/* random colors: any hue, always vivid, and clearly different from the day's other appointments */
+let autoPick={key:'',hex:''},autoPast=[];
+function randColor(){
+  const h=Math.random()*360,s=.6+Math.random()*.35,l=.42+Math.random()*.16,a=s*Math.min(l,1-l);
+  return[0,8,4].map(n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))});
+}
+function toLab(c){
+  const[r,g,b]=c.map(v=>{v/=255;return v>.04045?((v+.055)/1.055)**2.4:v/12.92}),f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
+  const x=f((.4124*r+.3576*g+.1805*b)/.9505),y=f(.2126*r+.7152*g+.0722*b),z=f((.0193*r+.1192*g+.9505*b)/1.089);
+  return[116*y-16,500*(x-y),200*(y-z)];
+}
 function newColorFor(date,stylist){
   const list=(Store.cache.get(date)||[]).filter(a=>a.kind!=='block'&&a.stylist===stylist&&a.id!==editId);
-  const used=new Set(list.map(a=>rgb2hex(toRGB(a.color,0))));
-  for(let i=0;i<PAL.length;i++)if(!used.has(rgb2hex(PAL[i])))return rgb2hex(PAL[i]);
-  return rgb2hex(PAL[list.length%PAL.length]);
+  const key=date+'|'+stylist;
+  if(autoPick.key===key)return autoPick.hex;  /* one pick per new appointment, so it doesn't change while the form is filled in */
+  const used=list.map(a=>toLab(toRGB(a.color,0))).concat(autoPast);
+  const c=Array.from({length:80},()=>{const g=randColor(),l=toLab(g);return{g,l,d:used.length?Math.min(...used.map(u=>Math.hypot(u[0]-l[0],u[1]-l[1],u[2]-l[2]))):999}}).sort((a,b)=>b.d-a.d);
+  const far=c.filter(x=>x.d>=38),from=far.length>=5?far:c.slice(0,5),w=from[Math.floor(Math.random()*from.length)];
+  autoPast=autoPast.concat([w.l]).slice(-2);autoPick={key,hex:rgb2hex(w.g)};
+  return autoPick.hex;
 }
 function syncColor(){
   const pre=PAL.map(rgb2hex);let hit=false;
@@ -838,7 +853,7 @@ function applyService(ab){
 function syncChips(){const d=svFind($('fSvc').value);document.querySelectorAll('#svcs button').forEach(b=>b.classList.toggle('on',!!d&&b.dataset.s.toUpperCase()===d.n.toUpperCase()))}
 function fillSheet(f){
   $('fSty').innerHTML=S.stylists.concat(S.stylists.includes(f.stylist)?[]:[f.stylist]).map(n=>`<option>${esc(n)}</option>`).join('');
-  editId=f.id||'';armed=false;$('bDel').classList.remove('arm');$('bDel').textContent='Delete';$('bDel').hidden=!editId;
+  autoPick={key:'',hex:''};editId=f.id||'';armed=false;$('bDel').classList.remove('arm');$('bDel').textContent='Delete';$('bDel').hidden=!editId;
   $('fDate').value=f.date;$('fSty').value=f.stylist;$('fStart').value=String(f.start);setDur(f.dur);setPh(f.ph||null);
   $('fName').value=f.name||'';$('fPhone').value=f.phone||'';$('fSvc').value=svName(f.service);$('fPrice').value=f.price||'';
   $('fNotes').value=f.notes||'';$('fLabel').value=f.label||'';$('fDone').checked=!!f.done;$('fNoText').checked=!!f.noText;
