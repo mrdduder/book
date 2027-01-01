@@ -82,21 +82,24 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <style>
 .book{flex:1;min-height:0;position:relative;background:var(--paper);box-shadow:inset 0 3px 6px -4px rgba(0,0,0,.3)}
-.scroll{position:absolute;inset:0;left:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
-.ms{display:flex;gap:10px;justify-content:center;width:100%;border:0;background:var(--paper);padding:8px 8px 6px;text-align:left}
-.mm{flex:1;max-width:128px;pointer-events:none}
+.scroll{position:absolute;inset:0;left:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch}
+#pages{touch-action:pan-y}  /* not on .scroll: it would also block sideways swipes on the month strip */
+.ms{display:flex;gap:10px;width:100%;box-sizing:border-box;border:0;background:var(--paper);padding:8px 8px 6px;text-align:left;cursor:pointer;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.ms::-webkit-scrollbar{display:none}
+.mm{flex:none;width:min(128px,calc((100% - 20px)/3));scroll-snap-align:center}
+.mt{white-space:nowrap}
 .mt{font-family:var(--sans);font-weight:400;font-size:9px;text-align:center;letter-spacing:.1em;margin-bottom:1px}
 .mm.cur .mt{background:var(--ink);color:var(--paper)}
 .mg{display:grid;grid-template-columns:repeat(7,1fr);font-size:8px;line-height:1.4;text-align:center}
 .mg i{font-style:normal}
-.ms{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.ms{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 .mg .dw{font-weight:700;font-size:6.5px}
 .mg .sel{font-weight:800;background:var(--g);color:#fff;border-radius:50%}
 .mg .td{text-decoration:underline}
 </style>
 <div class="book">
   <div class="scroll" id="sc">
-    <button class="ms" id="ms" aria-label="Open month calendar"></button>
+    <div class="ms" id="ms" role="button" tabindex="0" aria-label="Months. Swipe for more, tap one to open it"></div>
     <div class="pages" id="pages"></div>
   </div>
 </div>
@@ -634,12 +637,19 @@ async function initStore(){
 }
 
 /* ---------- rendering ---------- */
+const MSPAN=24;let msKey='';  /* months each way in the strip at the top of the day */
+function drawMs(){
+  const el=$('ms');if(!el.offsetWidth){msKey='';return}
+  const k=visDates().join()+todayIso()+el.offsetWidth;if(k===msKey)return;  /* unchanged: leave it where it was swiped to */
+  msKey=k;el.innerHTML=msHTML();
+  const c=el.querySelector('.cur');el.scrollLeft=c.offsetLeft-el.offsetLeft-(el.clientWidth-c.offsetWidth)/2;
+}
 function msHTML(){
   const d=parse(S.date),vis=new Set(visDates()),t=todayIso();
   let h='';
-  for(let o=-1;o<=1;o++){
+  for(let o=-MSPAN;o<=MSPAN;o++){
     const f=new Date(d.getFullYear(),d.getMonth()+o,1),y=f.getFullYear(),m=f.getMonth(),n=new Date(y,m+1,0).getDate();
-    h+=`<div class="mm${o===0?' cur':''}" data-y="${y}" data-m="${m}"><div class="mt">${MONL[m]}</div><div class="mg">`+[...'SMTWTFS'].map(c=>`<i class="dw">${c}</i>`).join('');
+    h+=`<div class="mm${o===0?' cur':''}" data-y="${y}" data-m="${m}"><div class="mt">${MONL[m]}${y!==d.getFullYear()?' ’'+String(y).slice(2):''}</div><div class="mg">`+[...'SMTWTFS'].map(c=>`<i class="dw">${c}</i>`).join('');
     for(let i=0;i<f.getDay();i++)h+='<i></i>';
     for(let k=1;k<=n;k++){const s=`${y}-${pad(m+1)}-${pad(k)}`;h+=`<i class="${vis.has(s)?'sel':s===t?'td':''}">${k}</i>`}
     h+='</div></div>';
@@ -779,10 +789,9 @@ function fitMonth(){
 }
 function render(dir){
   S.cols=wide.matches?2:1;
-  $('ms').innerHTML=msHTML();
   const fixed=S.view!=='day';
   $('ms').style.display=fixed?'none':'';
-  $('sc').style.overflowY=fixed?'hidden':'';$('sc').style.touchAction=fixed?'none':'';
+  $('sc').style.overflowY=fixed?'hidden':'';$('sc').style.touchAction=fixed?'none':'';drawMs();
   $('chips').innerHTML=`<div class="vseg" id="vseg"><button data-view="day" class="${S.view==='day'?'on':''}">Day</button><button data-view="week" class="${S.view==='week'?'on':''}">Week</button><button data-view="month" class="${S.view==='month'?'on':''}">Month</button></div>`+
     `<button class="chip" data-srch="1" aria-label="Search appointments"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><button class="chip" data-cls="1" aria-label="Client List"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.800-6 7.500-6s6.700 2 7.500 6"/></svg></button>`+(S.stylists.length>1?S.stylists:[]).map(n=>`<button class="chip${n===S.stylist?' on':''}" data-sty="${esc(n)}">${esc(n)}</button>`).join('')+`<button class="chip" data-sty="+">＋</button><button class="chip${S.remN?' on':''}" data-rem="1">✉ Reminders${S.remN?' ('+S.remN+')':''}</button>`;
   const p=$('pages');
@@ -1218,6 +1227,7 @@ pages.addEventListener('click',e=>{
   const r=e.target.closest('.r');if(r)openNew(r.dataset.d,+r.dataset.m);
 });
 let sx=0,sy=0,st=0;const sc=$('sc');
+for(const ev of ['touchstart','touchend'])$('ms').addEventListener(ev,e=>e.stopPropagation(),{passive:true});  /* swiping the months must not change the day */
 sc.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now()},{passive:true});
 sc.addEventListener('touchend',e=>{
   const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
@@ -1255,6 +1265,7 @@ $('ms').onclick=e=>{
   if(e.detail>0){let best=1e9;for(const el of $('ms').querySelectorAll('.mm')){const b=el.getBoundingClientRect(),x=Math.max(b.left-e.clientX,e.clientX-b.right,0);if(x<best){best=x;P={y:+el.dataset.y,m:+el.dataset.m}}}}
   drawPicker();openOv('pkr');
 };
+$('ms').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('ms').click()}});
 $('pkP').onclick=()=>{P.m--;if(P.m<0){P.m=11;P.y--}drawPicker()};
 $('pkN').onclick=()=>{P.m++;if(P.m>11){P.m=0;P.y++}drawPicker()};
 $('pkG').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;S.date=b.dataset.d;closeOv('pkr');watch();render()});
