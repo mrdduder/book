@@ -306,7 +306,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 <div class="ov" id="ov" hidden>
  <div class="sh" role="dialog" aria-modal="true" aria-label="Appointment">
-  <div class="sh-h"><h2 id="shT">New appointment</h2><button class="x" id="shX" aria-label="Close">✕</button></div>
+  <div class="sh-h"><h2 id="shT">New appointment</h2><button class="shs" id="shS">Save</button><button class="x" id="shX" aria-label="Close">✕</button></div>
   <div class="seg"><button id="mAp" class="on">Appointment</button><button id="mBl">Block off</button></div>
   <div class="fg">
     <label class="f">Day<input type="date" id="fDate"></label>
@@ -933,10 +933,10 @@ async function saveSheet(){
   if(base&&base.sample)doc.sample=true;
   if(base&&base.reminded&&base.date===doc.date&&base.start===doc.start)doc.reminded=base.reminded;
   if(mode==='appt'){try{localStorage.setItem('ash-alpha',String(curAlpha))}catch(e){}}
-  $('bSave').disabled=true;
+  $('bSave').disabled=$('shS').disabled=true;
   try{await putAppt(doc);rememberClient(doc,f);closeOv('ov');if(f.date!==S.date&&f.date!==addDays(S.date,1)){S.date=f.date;watch();render()}}
   catch(e){toast(errMsg(e))}
-  $('bSave').disabled=false;
+  $('bSave').disabled=$('shS').disabled=false;
 }
 async function deleteSheet(){
   if(!armed){armed=true;$('bDel').classList.add('arm');$('bDel').textContent='Tap again to delete';return}
@@ -1705,7 +1705,7 @@ $('shX').onclick=()=>closeOv('ov');
   new MutationObserver(()=>{if(ov.hidden)reset()}).observe(ov,{attributes:true,attributeFilter:['hidden']});
   const paint=()=>{raf=0;if(!d)return;sh.style.transform=`translate3d(0,${py}px,0)`;ov.style.setProperty('--bo',String(Math.max(0,1-py/Math.max(320,sh.offsetHeight))))};
   h.addEventListener('pointerdown',e=>{
-    if(e.target.closest('.x')||(e.pointerType==='mouse'&&e.button!==0))return;
+    if(e.target.closest('.x,.shs')||(e.pointerType==='mouse'&&e.button!==0))return;
     d={id:e.pointerId,y:e.clientY,dy:0,last:e.clientY,lt:performance.now(),v:0};py=0;
     sh.classList.remove('snap');ov.classList.remove('snap');
     sh.style.animation='none';          /* stays off until the sheet closes: re-enabling it would replay the slide-up and flash */
@@ -1734,7 +1734,7 @@ $('shX').onclick=()=>closeOv('ov');
 })();
 $('mAp').onclick=()=>setMode('appt');
 $('mBl').onclick=()=>setMode('block');
-$('bSave').onclick=saveSheet;
+$('bSave').onclick=$('shS').onclick=saveSheet;
 $('bDel').onclick=deleteSheet;
 $('svcs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const cur=svFind($('fSvc').value),off=!!cur&&cur.n.toUpperCase()===b.dataset.s.toUpperCase();$('fSvc').value=off?'':b.dataset.s;if(!off)applyService(b.dataset.s);syncChips()});
 for(const i of ['pA','pW','pF'])$(i).addEventListener('change',phChanged);
@@ -1859,6 +1859,15 @@ html[data-style]:not([data-style="classic"]) .mm .mt{letter-spacing:.12em;font-w
 .srr .l1{display:flex;justify-content:space-between;gap:8px;font-size:16px}.srr .l1 span{color:var(--muted)}
 .srr .l2{font-size:14px;color:var(--muted);margin-top:2px}
 .srr:active{background:color-mix(in srgb,var(--g) 14%,transparent)}
+#ov .sh-h h2{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shs{flex:none;border:0;border-radius:999px;background:var(--g);color:var(--m-onp,#fff);font:600 16px var(--sans);padding:0 20px;height:38px;margin:6px 10px 0 8px;touch-action:manipulation}
+html[data-style="classic"] .shs{color:#fff}
+#ov .sh-h .x{flex:none;margin-top:6px}
+#ov .sh-h{margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px}
+.fg[hidden]{display:none}
+/* iPhone draws date boxes wider than their column unless told not to */
+.f input[type=date]{-webkit-appearance:none;appearance:none;box-sizing:border-box;max-width:100%;min-height:48px;text-align:left}
+.f input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
 .clsh{height:92dvh;display:flex;flex-direction:column}
 .clsh>*{flex:none}.clsh .csl{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .clsh .srq{flex:none;width:100%;box-sizing:border-box}
