@@ -893,7 +893,7 @@ async function deleteSheet(){
   try{const id=editId;await delAppt(id);forgetVisit(id);closeOv('ov')}catch(e){toast(errMsg(e))}
 }
 
-/* ---------- clients: suggestions, memory, usual time ---------- */
+/* ---------- clients: suggestions, memory ---------- */
 const nrm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const digs=s=>String(s||'').replace(/\D/g,'');
 let selClient='';
@@ -928,7 +928,7 @@ function drawHist(){
   const c=Store.clients.get(selClient),el=$('hist');
   if(!c){el.hidden=true;return}
   const v=(c.visits||[]).slice().sort((a,b)=>a.date<b.date?1:-1).slice(0,3);
-  const us=c.start!=null?`Usually ${fmtT(c.start)} · ${durL(c.dur||30)}${c.service?' · '+esc(svName(c.service)):''}`:'';
+  const us=c.dur||c.service?`Usually ${durL(c.dur||30)}${c.service?' · '+esc(svName(c.service)):''}`:'';
   el.innerHTML=(us?`<div class="us">${us}</div>`:'')+
     v.map(x=>{const d=parse(x.date);return `<button type="button" data-n="${esc(x.notes||'')}"><i>${MON[d.getMonth()]} ${d.getDate()}</i> ${esc(svName(x.service))}${x.notes?' — '+esc(x.notes.length>70?x.notes.slice(0,70)+'…':x.notes):''}</button>`}).join('')+
     (v.some(x=>x.notes)?'<div class="tp">Tap a past visit to copy its notes</div>':'');
@@ -941,7 +941,7 @@ function pickClient(id){
   if(!editId){
     $('fSvc').value=svName(c.service);$('fPrice').value=c.price||'';$('fNotes').value=c.notes||'';$('fNoText').checked=!!c.noText;
     if(c.ph)setPh(c.ph);else{setPh(null);if(c.dur)setDur(c.dur)}
-    if(c.start!=null&&c.start>=START&&c.start<END)$('fStart').value=String(c.start);
+    /* start time is never filled from the client: it stays on the slot that was tapped */
     syncChips();autoColor();
   }
   hideSug();drawHist();checkConflict();
