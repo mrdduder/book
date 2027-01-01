@@ -235,6 +235,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hist .us{font-weight:700;color:var(--ink);margin-bottom:3px}
 .hist button{display:block;width:100%;text-align:left;border:0;background:none;padding:2px 0;color:var(--t4);font-size:13px}
 .hist button i{font-style:normal;color:var(--muted)}
+.phl{display:flex;justify-content:space-between;align-items:center}
+.phl button{border:0;background:none;padding:6px 0 6px 14px;margin:-6px 0;font:inherit;text-transform:none;letter-spacing:0;color:inherit;text-decoration:underline}
 .hist .tp{font-size:11px;color:var(--muted);margin-top:3px}
 .rdt{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .rdd{font-family:var(--sans);font-size:20px;letter-spacing:.04em;text-transform:uppercase;text-align:center}
@@ -327,7 +329,7 @@ button{font:inherit;color:inherit;cursor:pointer}
     <label class="f">Name<input id="fName" autocomplete="off" autocapitalize="words" placeholder="Client name"></label>
     <div class="sug" id="sug" hidden></div>
     <div class="hist" id="hist" hidden></div>
-    <label class="f">Phone<input id="fPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="714-555-0100"></label>
+    <label class="f"><span class="phl"><span id="fPhT">Phone</span><button type="button" id="fPhK">Use email instead</button></span><input id="fPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="714-555-0100"></label>
     <div class="f">Service<input id="fSvc" class="pick" readonly inputmode="none" autocomplete="off" placeholder="Choose a service"><div class="cs" id="svcs" hidden></div></div>
     <label class="f">Price<input id="fPrice" inputmode="decimal" autocomplete="off" placeholder="$"></label>
     <label class="f">Notes / formula<textarea id="fNotes" placeholder="Color formula, preferences, reminders"></textarea></label>
@@ -855,7 +857,7 @@ function fillSheet(f){
   $('fSty').innerHTML=S.stylists.concat(S.stylists.includes(f.stylist)?[]:[f.stylist]).map(n=>`<option>${esc(n)}</option>`).join('');
   autoPick={key:'',hex:''};editId=f.id||'';armed=false;$('bDel').classList.remove('arm');$('bDel').textContent='Delete';$('bDel').hidden=!editId;
   $('fDate').value=f.date;$('fSty').value=f.stylist;$('fStart').value=String(f.start);setDur(f.dur);setPh(f.ph||null);
-  $('fName').value=f.name||'';$('fPhone').value=f.phone||'';$('fSvc').value=svName(f.service);$('fPrice').value=f.price||'';
+  $('fName').value=f.name||'';$('fPhone').value=f.phone||'';phMode(/@/.test(f.phone||''));$('fSvc').value=svName(f.service);$('fPrice').value=f.price||'';
   $('fNotes').value=f.notes||'';$('fLabel').value=f.label||'';$('fDone').checked=!!f.done;$('fNoText').checked=!!f.noText;
   colorTouched=f.color!=null;
   curHex=f.color!=null?rgb2hex(toRGB(f.color,0)):(f.mode==='block'?GRAY:newColorFor(f.date,f.stylist));
@@ -910,7 +912,12 @@ async function deleteSheet(){
 
 /* ---------- clients: suggestions, memory ---------- */
 const nrm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
-const digs=s=>String(s||'').replace(/\D/g,'');
+const mailOf=s=>{const m=String(s||'').trim();return /^[^\s@&?#<>"]+@[^\s@&?#<>"]+\.[^\s@&?#<>"]+$/.test(m)?m:''};  /* some clients are on iMessage by email, not number */
+const digs=s=>/@/.test(s||'')?'':String(s||'').replace(/\D/g,'');
+const canText=s=>!!mailOf(s)||digs(s).length>=7;
+function phMode(mail){const i=$('fPhone');i.type=mail?'text':'tel';i.inputMode=mail?'email':'tel';i.autocapitalize='off';i.spellcheck=false;i.placeholder=mail?'name@icloud.com':'714-555-0100';
+  $('fPhT').textContent=mail?'iMessage email':'Phone';$('fPhK').textContent=mail?'Use phone instead':'Use email instead'}
+$('fPhK').addEventListener('click',e=>{e.preventDefault();phMode($('fPhone').type==='tel');$('fPhone').blur();$('fPhone').focus()});
 let selClient='';
 function myClients(){const st=$('fSty').value;return [...Store.clients.values()].filter(c=>c.stylist===st)}
 function matchClients(q,lim=30){
@@ -952,7 +959,7 @@ function drawHist(){
 function pickClient(id){
   const c=Store.clients.get(id);if(!c)return;
   selClient=id;
-  $('fName').value=c.name;$('fPhone').value=c.phone||'';
+  $('fName').value=c.name;$('fPhone').value=c.phone||'';phMode(/@/.test(c.phone||''));
   if(!editId){
     $('fSvc').value=svName(c.service);$('fPrice').value=c.price||'';$('fNotes').value=c.notes||'';$('fNoText').checked=!!c.noText;
     if(c.ph)setPh(c.ph);else{setPh(null);if(c.dur)setDur(c.dur)}
@@ -974,7 +981,7 @@ async function rememberClient(doc,f){
   if(doc.kind!=='appt'||doc.sample||!doc.name)return;
   const st=doc.stylist,pd=digs(doc.phone),nn=nrm(doc.name);
   let c=selClient&&Store.clients.get(selClient);
-  if(!c||c.stylist!==st)c=[...Store.clients.values()].find(x=>x.stylist===st&&((pd.length>=7&&digs(x.phone)===pd)||nrm(x.name)===nn));
+  if(!c||c.stylist!==st)c=[...Store.clients.values()].find(x=>x.stylist===st&&((pd.length>=7&&digs(x.phone)===pd)||(mailOf(doc.phone)&&mailOf(x.phone).toLowerCase()===mailOf(doc.phone).toLowerCase())||nrm(x.name)===nn));
   const visit={id:doc.id,date:doc.date,service:doc.service,notes:doc.notes,price:doc.price,start:doc.start,dur:doc.dur,ph:doc.ph||null};
   const prev=c?{...c}:{id:newId(),stylist:st,visits:[]};
   const visits=(prev.visits||[]).filter(v=>v.id!==doc.id).concat(visit).sort((a,b)=>a.date<b.date?-1:1).slice(-12);
@@ -1001,7 +1008,7 @@ function remMsg(a){
 }
 function smsHref(a){
   const ios=/iPhone|iPad|Macintosh/.test(navigator.userAgent);
-  return `sms:${digs(a.phone)}${ios?'&':'?'}body=${encodeURIComponent(remMsg(a))}`;
+  return `sms:${mailOf(a.phone)||digs(a.phone)}${ios?'&':'?'}body=${encodeURIComponent(remMsg(a))}`;
 }
 async function markReminded(a){a.reminded=Date.now();try{await putAppt({...a,reminded:a.reminded})}catch(e){}}
 async function copyMsg(a){try{await navigator.clipboard.writeText(remMsg(a));toast('Message copied')}catch(e){toast('Couldn’t copy')}}
@@ -1017,8 +1024,8 @@ async function drawReminders(){
   let list=[];try{list=await loadDay(R.date)}catch(e){toast('Can’t load that day')}
   R.list=list.filter(a=>a.kind!=='block'&&a.stylist===S.stylist).sort((a,b)=>a.start-b.start);
   $('rmL').innerHTML=R.list.length?R.list.map(a=>{
-    const ok=digs(a.phone).length>=7&&!a.noText;
-    return `<div class="rr" data-id="${esc(a.id)}"><div class="who"><b>${esc(a.name)}</b><small>${fmtT(a.start)}${a.service?' · '+esc(svName(a.service)):''} · ${ok?esc(a.phone):(a.noText?'texts off':'no phone saved')}${a.reminded?' · ✓ texted':''}</small></div>`+
+    const ok=canText(a.phone)&&!a.noText;
+    return `<div class="rr" data-id="${esc(a.id)}"><div class="who"><b>${esc(a.name)}</b><small>${fmtT(a.start)}${a.service?' · '+esc(svName(a.service)):''} · ${ok?esc(a.phone):(a.noText?'texts off':'no phone or email saved')}${a.reminded?' · ✓ texted':''}</small></div>`+
       `<button class="cp" data-cp="${esc(a.id)}">Copy</button>`+
       `<a class="tx${ok?'':' off'}${a.reminded?' done':''}" data-tx="${esc(a.id)}" href="${ok?esc(smsHref(a)):'#'}">${a.reminded?'Text again':'Text'}</a></div>`;
   }).join(''):'<p class="hint">No appointments for '+esc(S.stylist)+' on this day.</p>';
@@ -1029,7 +1036,7 @@ $('rmP').onclick=()=>{R.date=addDays(R.date,-1);drawReminders()};
 $('rmN').onclick=()=>{R.date=addDays(R.date,1);drawReminders()};
 $('rmL').addEventListener('click',e=>{
   const c=e.target.closest('[data-cp]');if(c){const a=R.list.find(x=>x.id===c.dataset.cp);if(a)copyMsg(a);return}
-  const t=e.target.closest('[data-tx]');if(t){const a=R.list.find(x=>x.id===t.dataset.tx);if(a&&digs(a.phone).length>=7){markReminded(a);t.textContent='Text again';t.classList.add('done');const s=t.parentNode.querySelector('small');if(s&&!/texted/.test(s.textContent))s.textContent+=' · ✓ texted'}}
+  const t=e.target.closest('[data-tx]');if(t){const a=R.list.find(x=>x.id===t.dataset.tx);if(a&&canText(a.phone)){markReminded(a);t.textContent='Text again';t.classList.add('done');const s=t.parentNode.querySelector('small');if(s&&!/texted/.test(s.textContent))s.textContent+=' · ✓ texted'}}
 });
 let tplT;
 $('rmT').addEventListener('input',e=>{remTpl=e.target.value.trim()?e.target.value:DEF_TPL;lsSet('ash-remtpl',remTpl);drawReminders();clearTimeout(tplT);tplT=setTimeout(()=>{if(Store.mode==='db')Store.db.doc('settings/reminder').set({tpl:remTpl}).catch(()=>{})},800)});
@@ -1037,7 +1044,7 @@ $('rmT').addEventListener('input',e=>{remTpl=e.target.value.trim()?e.target.valu
 async function updateRemBadge(){
   const n=new Date();let c=0;
   if(n.getHours()>=11&&Store.mode!=='pending'){
-    try{c=(await loadDay(addDays(todayIso(),1))).filter(a=>a.kind!=='block'&&a.stylist===S.stylist&&digs(a.phone).length>=7&&!a.reminded).length}catch(e){c=0}
+    try{c=(await loadDay(addDays(todayIso(),1))).filter(a=>a.kind!=='block'&&a.stylist===S.stylist&&canText(a.phone)&&!a.reminded).length}catch(e){c=0}
   }
   if(c!==S.remN){S.remN=c;render()}
 }
@@ -1054,8 +1061,8 @@ function peek(id){
      (a.service?`<p><b>${esc(svName(a.service))}</b>${a.price?' · '+esc(/^\d/.test(a.price)?'$'+a.price:a.price):''}</p>`:(a.price?`<p>${esc(a.price)}</p>`:''))+
      (a.phone?`<p>${esc(a.phone)}</p>`:'')+(a.notes?`<p style="color:var(--t4);white-space:pre-wrap">${esc(a.notes)}</p>`:'');
   if(a.kind!=='block'){
-    if(digs(a.phone).length>=7)c.innerHTML+=`<a class="tx rb${a.reminded?' done':''}" id="pvT" href="${esc(smsHref(a))}">${a.reminded?'Confirm appointment again':'Confirm appointment'}</a><div class="rs">${esc(remMsg(a))} · <a href="#" id="pvCp" style="color:inherit;text-decoration:underline">Copy</a>${a.reminded?'<br>Confirmation texted '+new Date(a.reminded).toLocaleDateString(undefined,{month:'short',day:'numeric'}):''}</div>`;
-    else c.innerHTML+=`<a class="tx rb" id="pvAdd" href="#">Confirm appointment</a><div class="rs">No phone number saved yet. Tap the button to add one, then confirm.</div>`;
+    if(canText(a.phone))c.innerHTML+=`<a class="tx rb${a.reminded?' done':''}" id="pvT" href="${esc(smsHref(a))}">${a.reminded?'Confirm appointment again':'Confirm appointment'}</a><div class="rs">${esc(remMsg(a))} · <a href="#" id="pvCp" style="color:inherit;text-decoration:underline">Copy</a>${a.reminded?'<br>Confirmation texted '+new Date(a.reminded).toLocaleDateString(undefined,{month:'short',day:'numeric'}):''}</div>`;
+    else c.innerHTML+=`<a class="tx rb" id="pvAdd" href="#">Confirm appointment</a><div class="rs">No phone number or email saved yet. Tap the button to add one, then confirm.</div>`;
   }
   c.innerHTML+=(a.kind==='block'?'':`<button class="mb" id="pvR" style="margin-top:12px">Rebook same as this</button>`)+`<div class="acts">${a.kind==='block'?'':`<button id="pvD">${a.done?'Un-slash':'Mark done /'}</button>`}<button class="pri" id="pvE">Edit</button></div>`;
   $('pvE').onclick=()=>openEdit(id);
