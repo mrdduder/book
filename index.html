@@ -838,25 +838,41 @@ function buildSelects(){
 let mode='appt',editId='',armed=false,curHex='#79a600',curAlpha=.4,colorTouched=false;
 const GRAY='#8a8a84';
 function lastAlpha(){try{const v=parseFloat(localStorage.getItem('ash-alpha'));return v>=.1&&v<=.9?v:.4}catch(e){return .4}}
-/* random colors: any hue, always vivid, and clearly different from the day's other appointments */
+/* random colors that know their neighbors: compared by hue as the eye sees it (OKLab), since see-through blocks mostly differ by hue.
+   An appointment it overlaps gets a near-opposite color, the ones right before and after a clearly different one. */
 let autoPick={key:'',hex:''},autoPast=[];
 function randColor(){
   const h=Math.random()*360,s=.6+Math.random()*.35,l=.42+Math.random()*.16,a=s*Math.min(l,1-l);
   return[0,8,4].map(n=>{const k=(n+h/30)%12;return Math.round(255*(l-a*Math.max(-1,Math.min(k-3,9-k,1))))});
 }
-function toLab(c){
-  const[r,g,b]=c.map(v=>{v/=255;return v>.04045?((v+.055)/1.055)**2.4:v/12.92}),f=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
-  const x=f((.4124*r+.3576*g+.1805*b)/.9505),y=f(.2126*r+.7152*g+.0722*b),z=f((.0193*r+.1192*g+.9505*b)/1.089);
-  return[116*y-16,500*(x-y),200*(y-z)];
+function hueOf(c){  /* 0-360, or null for grays */
+  const[r,g,b]=c.map(v=>{v/=255;return v>.04045?((v+.055)/1.055)**2.4:v/12.92});
+  const l=Math.cbrt(.4122*r+.5363*g+.0515*b),m=Math.cbrt(.2119*r+.6807*g+.1074*b),s=Math.cbrt(.0883*r+.2817*g+.6300*b);
+  const x=1.978*l-2.4286*m+.4506*s,y=.0259*l+.7828*m-.8087*s;
+  return Math.hypot(x,y)<.03?null:(Math.atan2(y,x)*180/Math.PI+360)%360;
 }
+const hueGap=(a,b)=>{const d=Math.abs(a-b)%360;return d>180?360-d:d};
+function colorRules(date,stylist){  /* [hue, how far away to stay, how much it matters] */
+  const st=+$('fStart').value,en=st+(+$('fDur').value||30),out=[];
+  const l=(Store.cache.get(date)||[]).filter(a=>a.kind!=='block'&&a.stylist===stylist&&a.id!==editId).map(a=>({h:hueOf(toRGB(a.color,0)),s:a.start,e:a.start+(a.dur||15)})).filter(a=>a.h!=null);
+  const over=l.filter(a=>a.s<en&&a.e>st),bef=l.filter(a=>a.e<=st).sort((a,b)=>b.e-a.e),aft=l.filter(a=>a.s>=en).sort((a,b)=>a.s-b.s);
+  over.forEach(a=>out.push([a.h,125,10]));
+  for(const side of [bef,aft])side.forEach((a,i)=>out.push(i===0?[a.h,80,5]:i===1?[a.h,45,2]:[a.h,18,.5]));
+  return out;
+}
+const colorMiss=(h,rules)=>rules.reduce((t,[x,need,w])=>t+w*Math.max(0,need-hueGap(h,x)),0);
 function newColorFor(date,stylist){
-  const list=(Store.cache.get(date)||[]).filter(a=>a.kind!=='block'&&a.stylist===stylist&&a.id!==editId);
-  const key=date+'|'+stylist;
-  if(autoPick.key===key)return autoPick.hex;  /* one pick per new appointment, so it doesn't change while the form is filled in */
-  const used=list.map(a=>toLab(toRGB(a.color,0))).concat(autoPast);
-  const c=Array.from({length:80},()=>{const g=randColor(),l=toLab(g);return{g,l,d:used.length?Math.min(...used.map(u=>Math.hypot(u[0]-l[0],u[1]-l[1],u[2]-l[2]))):999}}).sort((a,b)=>b.d-a.d);
-  const far=c.filter(x=>x.d>=38),from=far.length>=5?far:c.slice(0,5),w=from[Math.floor(Math.random()*from.length)];
-  autoPast=autoPast.concat([w.l]).slice(-2);autoPick={key,hex:rgb2hex(w.g)};
+  const key=date+'|'+stylist+'|'+$('fStart').value+'|'+$('fDur').value;
+  if(autoPick.key===key)return autoPick.hex;
+  const rules=colorRules(date,stylist);
+  /* time or length changed while filling in: keep the color unless it now clashes with a neighbor */
+  if(autoPick.hex&&colorMiss(hueOf(hex2rgb(autoPick.hex)),rules.filter(x=>x[2]>=5))<1){autoPick.key=key;return autoPick.hex}
+  const all=rules.concat(autoPast.map((h,i)=>[h,i===autoPast.length-1?55:25,1]));
+  const c=Array.from({length:240},()=>{const g=randColor(),h=hueOf(g);return{g,h,m:colorMiss(h,all)}}).sort((a,b)=>a.m-b.m);
+  const from=c.filter(x=>x.m<=c[0].m+12),t=Math.random()*360;  /* aim at a random hue so greens don't win just by being a wide band */
+  const w=from.reduce((a,b)=>hueGap(b.h,t)<hueGap(a.h,t)?b:a);
+  if(!autoPick.hex)autoPast=autoPast.concat([w.h]).slice(-2);else autoPast=autoPast.slice(0,-1).concat([w.h]);
+  autoPick={key,hex:rgb2hex(w.g)};
   return autoPick.hex;
 }
 function syncColor(){
@@ -880,10 +896,10 @@ function setPh(ph){
   const on=!!ph;$('fSplit').checked=on;$('phBox').hidden=!on;$('fDur').disabled=on;
   if(on){setSel($('pA'),ph[0]);setSel($('pW'),ph[1]);setSel($('pF'),ph[2]);setDur(ph[0]+ph[1]+ph[2])}
 }
-function phChanged(){setDur(+$('pA').value+ +$('pW').value+ +$('pF').value);checkConflict()}
+function phChanged(){setDur(+$('pA').value+ +$('pW').value+ +$('pF').value);autoColor();checkConflict()}
 function applyService(ab){
   const d=svFind(ab);if(!d)return;
-  const[A,W,F]=d.t;if(W>0||F>0)setPh([A,W,F]);else{setPh(null);setDur(A)}checkConflict()
+  const[A,W,F]=d.t;if(W>0||F>0)setPh([A,W,F]);else{setPh(null);setDur(A)}autoColor();checkConflict()
 }
 function syncChips(){const d=svFind($('fSvc').value);document.querySelectorAll('#svcs button').forEach(b=>b.classList.toggle('on',!!d&&b.dataset.s.toUpperCase()===d.n.toUpperCase()))}
 function fillSheet(f){
@@ -1738,7 +1754,7 @@ $('bSave').onclick=$('shS').onclick=saveSheet;
 $('bDel').onclick=deleteSheet;
 $('svcs').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;const cur=svFind($('fSvc').value),off=!!cur&&cur.n.toUpperCase()===b.dataset.s.toUpperCase();$('fSvc').value=off?'':b.dataset.s;if(!off)applyService(b.dataset.s);syncChips()});
 for(const i of ['pA','pW','pF'])$(i).addEventListener('change',phChanged);
-$('fSplit').addEventListener('change',()=>{if($('fSplit').checked)setPh([30,30,30]);else setPh(null);checkConflict()});
+$('fSplit').addEventListener('change',()=>{if($('fSplit').checked)setPh([30,30,30]);else setPh(null);autoColor();checkConflict()});
 $('fSvc').addEventListener('input',syncChips);
 /* ---------- service wheel ---------- */
 let whItems=[],whIdx=0,whT=0;
