@@ -353,6 +353,38 @@ button{font:inherit;color:inherit;cursor:pointer}
  </div>
 </div>
 
+<div class="ov" id="cls" hidden>
+ <div class="sh clsh" role="dialog" aria-modal="true" aria-label="Client List">
+  <div class="sh-h"><h2>Client List <small id="csN"></small></h2><button class="x" id="csX" aria-label="Close">✕</button></div>
+  <input id="csQ" class="srq" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Search name, number or email" aria-label="Search clients">
+  <div class="csb"><button id="csAdd">+ Add client</button><button id="csIn">From iPhone</button><button id="csOut">To iPhone</button></div>
+  <div class="csl" id="csL"></div>
+ </div>
+</div>
+<div class="ov" id="cle" hidden>
+ <div class="sh" role="dialog" aria-modal="true" aria-label="Edit client">
+  <div class="sh-h"><h2 id="ceT">Edit client</h2><button class="x" id="ceX" aria-label="Close">✕</button></div>
+  <label class="f">Name<input id="ceName" autocomplete="off" autocapitalize="words" placeholder="Client name"></label>
+  <label class="f"><span class="phl"><span id="cePhT">Phone</span><button type="button" id="cePhK">Use email instead</button></span><input id="cePhone" type="tel" inputmode="tel" autocomplete="off" placeholder="714-555-0100"></label>
+  <label class="f">Usual service<select id="ceSvc"></select></label>
+  <label class="f">Price<input id="cePrice" inputmode="decimal" autocomplete="off" placeholder="$"></label>
+  <label class="f">Notes / formula<textarea id="ceNotes" placeholder="Color formula, preferences, reminders"></textarea></label>
+  <label class="ck"><input type="checkbox" id="ceNoText"> Don’t send this client reminder texts</label>
+  <p class="hint" id="ceV"></p>
+  <div class="acts"><button class="del" id="ceDel">Delete</button><button class="pri" id="ceSave">Save</button></div>
+ </div>
+</div>
+<div class="ov" id="clx" hidden>
+ <div class="sh clsh" role="dialog" aria-modal="true" aria-label="Send clients to iPhone contacts">
+  <div class="sh-h"><h2>To iPhone contacts</h2><button class="x" id="cxX" aria-label="Close">✕</button></div>
+  <div class="seg"><button id="cxNew">New &amp; changed</button><button id="cxAll">Everyone</button></div>
+  <p class="hint" id="cxI"></p>
+  <button class="cxt" id="cxT">Untick all</button>
+  <div class="csl" id="cxL"></div>
+  <div class="acts" style="margin-top:12px"><button id="cxHave">Already there</button><button class="pri" id="cxGo">Send</button></div>
+ </div>
+</div>
+
 <div class="ov" id="pkr" hidden>
  <div class="sh" role="dialog" aria-modal="true" aria-label="Choose a day">
   <div class="pk-h"><button class="x" id="pkP" aria-label="Previous month">‹</button><b id="pkT"></b><button class="x" id="pkN" aria-label="Next month">›</button></div>
@@ -421,6 +453,7 @@ button{font:inherit;color:inherit;cursor:pointer}
   <button class="mb" id="bSvc">Services &amp; times</button>
   <div class="f" style="margin:14px 0 6px">Contacts</div>
   <p class="hint" id="ctInfo"></p>
+  <button class="mb" id="bCls">Client List</button>
   <button class="mb" id="bCt">Import contacts from a .vcf file</button>
   <button class="mb" id="bCtX">Remove imported contacts I haven’t booked</button>
   <input type="file" id="ctFile" accept=".vcf,text/vcard,text/x-vcard,text/directory,text/plain" hidden>
@@ -750,7 +783,7 @@ function render(dir){
   $('ms').style.display=fixed?'none':'';
   $('sc').style.overflowY=fixed?'hidden':'';$('sc').style.touchAction=fixed?'none':'';
   $('chips').innerHTML=`<div class="vseg" id="vseg"><button data-view="day" class="${S.view==='day'?'on':''}">Day</button><button data-view="week" class="${S.view==='week'?'on':''}">Week</button><button data-view="month" class="${S.view==='month'?'on':''}">Month</button></div>`+
-    `<button class="chip" data-srch="1" aria-label="Search appointments"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>`+(S.stylists.length>1?S.stylists:[]).map(n=>`<button class="chip${n===S.stylist?' on':''}" data-sty="${esc(n)}">${esc(n)}</button>`).join('')+`<button class="chip" data-sty="+">＋</button><button class="chip${S.remN?' on':''}" data-rem="1">✉ Reminders${S.remN?' ('+S.remN+')':''}</button>`;
+    `<button class="chip" data-srch="1" aria-label="Search appointments"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button><button class="chip" data-cls="1" aria-label="Client List"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.800-6 7.500-6s6.700 2 7.500 6"/></svg></button>`+(S.stylists.length>1?S.stylists:[]).map(n=>`<button class="chip${n===S.stylist?' on':''}" data-sty="${esc(n)}">${esc(n)}</button>`).join('')+`<button class="chip" data-sty="+">＋</button><button class="chip${S.remN?' on':''}" data-rem="1">✉ Reminders${S.remN?' ('+S.remN+')':''}</button>`;
   const p=$('pages');
   p.innerHTML=S.view==='month'?monthHTML():S.view==='week'?weekHTML():Array.from({length:S.cols},(_,i)=>colHTML(addDays(S.date,i),i)).join('');
   if(dir){p.classList.remove('fl','fr');void p.offsetWidth;p.classList.add(dir==='l'?'fl':'fr')}
@@ -792,7 +825,7 @@ let tt;function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clear
 let ovAt=0;
 function openOv(id){$(id).hidden=false;ovAt=Date.now()}
 function closeOv(id){$(id).hidden=true;if(id==='ov')S.sheetOpen=false;if(id==='rem')updateRemBadge()}
-for(const id of ['ov','pv','pkr','mnu','rem','svm','svw','abk','cl','clr','srch'])$(id).addEventListener('click',e=>{if(e.target===$(id)&&Date.now()-ovAt>450)closeOv(id)});
+for(const id of ['ov','pv','pkr','mnu','rem','svm','svw','abk','cl','clr','srch','cls'])$(id).addEventListener('click',e=>{if(e.target===$(id)&&Date.now()-ovAt>450)closeOv(id)});
 
 /* ---------- appointment sheet ---------- */
 function buildSelects(){
@@ -915,8 +948,9 @@ const nrm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLow
 const mailOf=s=>{const m=String(s||'').trim();return /^[^\s@&?#<>"]+@[^\s@&?#<>"]+\.[^\s@&?#<>"]+$/.test(m)?m:''};  /* some clients are on iMessage by email, not number */
 const digs=s=>/@/.test(s||'')?'':String(s||'').replace(/\D/g,'');
 const canText=s=>!!mailOf(s)||digs(s).length>=7;
-function phMode(mail){const i=$('fPhone');i.type=mail?'text':'tel';i.inputMode=mail?'email':'tel';i.autocapitalize='off';i.spellcheck=false;i.placeholder=mail?'name@icloud.com':'714-555-0100';
-  $('fPhT').textContent=mail?'iMessage email':'Phone';$('fPhK').textContent=mail?'Use phone instead':'Use email instead'}
+function phMode(mail,k='f'){const i=$(k+'Phone');i.type=mail?'text':'tel';i.inputMode=mail?'email':'tel';i.autocapitalize='off';i.spellcheck=false;i.placeholder=mail?'name@icloud.com':'714-555-0100';
+  $(k+'PhT').textContent=mail?'iMessage email':'Phone';$(k+'PhK').textContent=mail?'Use phone instead':'Use email instead'}
+$('cePhK').addEventListener('click',e=>{e.preventDefault();phMode($('cePhone').type==='tel','ce');$('cePhone').blur();$('cePhone').focus()});
 $('fPhK').addEventListener('click',e=>{e.preventDefault();phMode($('fPhone').type==='tel');$('fPhone').blur();$('fPhone').focus()});
 let selClient='';
 function myClients(){const st=$('fSty').value;return [...Store.clients.values()].filter(c=>c.stylist===st)}
@@ -986,6 +1020,7 @@ async function rememberClient(doc,f){
   const prev=c?{...c}:{id:newId(),stylist:st,visits:[]};
   const visits=(prev.visits||[]).filter(v=>v.id!==doc.id).concat(visit).sort((a,b)=>a.date<b.date?-1:1).slice(-12);
   const latest=visits[visits.length-1].id===doc.id;
+  if(c)keepSig(prev);
   const n={...prev,stylist:st,name:doc.name,phone:doc.phone||prev.phone||'',visits,updated:Date.now()};
   if(latest||!c){n.noText=!!doc.noText;n.service=doc.service;n.price=doc.price;n.notes=doc.notes;n.start=doc.start;n.dur=doc.dur;n.ph=doc.ph||null}
   try{await putClient(n)}catch(e){}
@@ -1172,7 +1207,7 @@ sc.addEventListener('touchend',e=>{
   if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5&&Date.now()-st<900){cancelLP();go(dx<0?stepN():-stepN())}
 },{passive:true});
 addEventListener('keydown',e=>{
-  if(e.key==='Escape'){for(const id of ['pv','srch','pkr','mnu','rem','ov'])if(!$(id).hidden)closeOv(id);return}
+  if(e.key==='Escape'){for(const id of ['cle','clx','cls','pv','srch','pkr','mnu','rem','ov'])if(!$(id).hidden)closeOv(id);return}
   if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)||document.querySelector('.ov:not([hidden])'))return;
   if(e.key==='ArrowLeft')go(-stepN());if(e.key==='ArrowRight')go(stepN());
 });
@@ -1181,6 +1216,7 @@ addEventListener('keydown',e=>{
 $('bToday').onclick=toToday;
 $('chips').addEventListener('click',e=>{
   if(e.target.closest('[data-srch]')){openSearch();return}
+  if(e.target.closest('[data-cls]')){openClients();return}
   if(e.target.closest('[data-rem]')){openReminders();return}
   const v=e.target.closest('[data-view]');if(v){setView(v.dataset.view);return}
   const b=e.target.closest('[data-sty]');if(!b)return;
@@ -1447,14 +1483,31 @@ setTimeout(()=>{try{
   if(t&&Date.now()-t>3*864e5&&bkStats().n>=5)toast('Cloud backup hasn’t saved in '+Math.floor((Date.now()-t)/864e5)+' days. Check ⋯ menu → Cloud backup');
 }catch(e){}},4000);
 /* ---------- import contacts from a .vcf file (this stylist's client list) ---------- */
-function ctInfo(){$('ctInfo').textContent='Adds names and phone numbers to '+S.stylist+'’s client list so they fill in as you type. Get the file from icloud.com → Contacts → select all → Export vCard, or in Contacts tap Share Contact → Save to Files.'}
+/* c.xp remembers the name+number this client had when last known to be in the iPhone's contacts */
+const reach=p=>mailOf(p).toLowerCase()||last10(p);
+const cSig=c=>nrm(c.name)+'|'+reach(c.phone);
+const onPhone=c=>c.xp?c.xp===cSig(c):!!c.imp;
+function keepSig(c){if(c.imp&&!c.xp)c.xp=cSig(c);return c}
+async function putClients(list){
+  if(Store.mode==='db'){for(const c of list)await putClient(c);return}
+  for(const c of list){Store.local.clients[c.id]=c;Store.clients.set(c.id,c)}saveLocal();
+}
+/* carry a new name or number over to that client's appointments from today on */
+async function carryOver(old,c){
+  if(old.name===c.name&&(old.phone||'')===(c.phone||''))return 0;
+  const t=todayIso(),ids=new Set((c.visits||[]).map(v=>v.id)),src=Store.mode==='db'?allAppts():Object.values(Store.local.appts||{});
+  const hit=src.filter(a=>a.kind!=='block'&&!a.sample&&a.date>=t&&a.stylist===c.stylist&&(ids.has(a.id)||(nrm(a.name)===nrm(old.name)&&(!a.phone||!old.phone||reach(a.phone)===reach(old.phone)))));
+  for(const a of hit)await putAppt({...a,name:c.name,phone:c.phone||'',updated:Date.now()});
+  return hit.length;
+}
+function ctInfo(){$('ctInfo').textContent='Adds names and phone numbers to '+S.stylist+'’s client list, and updates numbers that changed. Get the file from icloud.com → Contacts → select all → Export vCard, or in Contacts tap Share Contact → Save to Files.'}
 const last10=s=>digs(s).slice(-10);
 function fmtPh(raw){const d=digs(raw),t=d.length===11&&d[0]==='1'?d.slice(1):d;return t.length===10?`(${t.slice(0,3)}) ${t.slice(3,6)}-${t.slice(6)}`:String(raw).trim()}
 function parseVcf(text){
   const out=[],un=t=>t.replace(/\\n/gi,' ').replace(/\\([,;\\])/g,'$1').trim();
   const cards=text.replace(/\r\n?/g,'\n').replace(/\n[ \t]/g,'').split(/^BEGIN:VCARD/mi).slice(1);
   for(const card of cards){
-    let fn='',n='',tels=[];
+    let fn='',n='',tels=[],mails=[];
     for(const line of card.split('\n')){
       const i=line.indexOf(':');if(i<1)continue;
       const key=line.slice(0,i).toUpperCase().replace(/^[A-Z0-9-]+\./,''),val=line.slice(i+1);
@@ -1462,11 +1515,12 @@ function parseVcf(text){
       if(name==='FN')fn=un(val);
       else if(name==='N'){const p=val.split(';').map(un);n=[p[1],p[0]].filter(Boolean).join(' ')}
       else if(name==='TEL')tels.push({p:key,v:val.trim()});
+      else if(name==='EMAIL'&&mailOf(val))mails.push(mailOf(val));
     }
     const nm=(fn||n).replace(/\s+/g,' ').trim();
-    if(!/[a-z]/i.test(nm)||!tels.length)continue;
+    if(!/[a-z]/i.test(nm)||!(tels.length||mails.length))continue;
     const good=tels.find(t=>/CELL|MOBILE|IPHONE/.test(t.p)&&digs(t.v).length>=7)||tels.find(t=>digs(t.v).length>=7);
-    if(good)out.push({name:nm,phone:fmtPh(good.v)});
+    if(good||mails.length)out.push({name:nm,phone:good?fmtPh(good.v):'',all:tels.map(t=>last10(t.v)).filter(x=>x.length>=7).concat(mails.map(m=>m.toLowerCase()))});
   }
   return out;
 }
@@ -1476,20 +1530,117 @@ $('ctFile').onchange=async e=>{
   let list;try{list=parseVcf(await f.text())}catch(err){list=[]}
   if(!list.length){toast('No contacts with a name and phone number found in that file');return}
   const st=S.stylist,mine=[...Store.clients.values()].filter(c=>c.stylist===st);
-  const seenP=new Set(mine.map(c=>last10(c.phone)).filter(x=>x.length>=7)),seenN=new Set(mine.map(c=>nrm(c.name)));
-  const add=[];
-  for(const c of list){
-    const p=last10(c.phone),n=nrm(c.name);
-    if(seenP.has(p)||seenN.has(n))continue;
-    seenP.add(p);seenN.add(n);add.push(c);
+  const byR=new Map(),byN=new Map();for(const c of mine){if(canText(c.phone))byR.set(reach(c.phone),c);byN.set(nrm(c.name),c)}
+  const add=[],same=new Map(),fill=new Map(),diff=new Map();
+  for(const k of list){
+    const hit=k.all.map(x=>byR.get(x)).find(Boolean),nm=byN.get(nrm(k.name));
+    if(hit){if(hit.id)same.set(hit.id,hit);continue}
+    if(nm){if(nm.id&&k.phone)(canText(nm.phone)?diff:fill).set(nm.id,{c:nm,phone:k.phone});continue}
+    if(!k.phone)continue;
+    add.push(k);byN.set(nrm(k.name),k);k.all.forEach(x=>byR.set(x,k));
   }
-  if(!add.length){toast('Everyone in that file is already in '+st+'’s list');return}
-  if(!confirm('Add '+add.length+' contact'+(add.length===1?'':'s')+' to '+st+'’s client list?'+(list.length>add.length?' ('+(list.length-add.length)+' already there)':'')))return;
+  for(const id of same.keys()){diff.delete(id);fill.delete(id)}
+  const pl=(n,w)=>n+' '+w+(n===1?'':'s');
   try{
-    for(const c of add)await putClient({id:newId(),stylist:st,name:c.name,phone:c.phone,visits:[],imp:true,updated:0});
-    closeOv('mnu');toast(add.length+' contact'+(add.length===1?'':'s')+' added');
+    const out=[...same.values()].map(c=>({...c,xp:cSig(c)}));let moved=0,upd=0;
+    const swap=async m=>{for(const{c,phone}of m.values()){const n={...c,phone,updated:Date.now()};n.xp=cSig(n);out.push(n);upd++;moved+=await carryOver(c,n)}};
+    if(fill.size&&confirm('Fill in the missing number for '+pl(fill.size,'client')+' from your iPhone contacts?'))await swap(fill);
+    if(diff.size){const nm=[...diff.values()].map(x=>x.c.name+': '+x.c.phone+' → '+x.phone);
+      if(confirm(pl(diff.size,'client')+(diff.size===1?' has':' have')+' a different number in your iPhone contacts:\n\n'+nm.slice(0,8).join('\n')+(nm.length>8?'\n…and '+(nm.length-8)+' more':'')+'\n\nOK = use the iPhone number. Cancel = keep the number in this book.'))await swap(diff)}
+    let added=0;
+    if(add.length&&confirm('Add '+pl(add.length,'new contact')+' to '+st+'’s client list?')){
+      for(const k of add){const n={id:newId(),stylist:st,name:k.name,phone:k.phone,visits:[],imp:true,updated:0};n.xp=cSig(n);out.push(n)}added=add.length}
+    if(out.length)await putClients(out);
+    closeOv('mnu');if(!$('cls').hidden)drawClients();
+    toast(added||upd?[added?added+' added':'',upd?upd+' updated':''].filter(Boolean).join(', '):'Your client list already matches that file');
   }catch(err){toast('Couldn’t import those contacts')}
 };
+
+/* ---------- client list: look up, edit, send to iPhone contacts ---------- */
+const stClients=()=>[...Store.clients.values()].filter(c=>c.stylist===S.stylist).sort((a,b)=>nrm(a.name).localeCompare(nrm(b.name)));
+const clLine=c=>[c.phone||'No number',svName(c.service)].filter(Boolean).join(' · ');
+function openClients(){if(Store.mode==='pending'){toast('Still connecting');return}$('csQ').value='';drawClients();$('csL').scrollTop=0;openOv('cls')}
+function drawClients(){
+  const all=stClients(),q=$('csQ').value,t=nrm(q).split(' ').filter(Boolean),d=digs(q),m=q.trim().toLowerCase();
+  const list=!m?all:all.filter(c=>{const w=nrm(c.name).split(' ');return(t.length&&t.every(x=>w.some(y=>y.startsWith(x))))||(d.length>=3&&digs(c.phone).includes(d))||(mailOf(c.phone)&&c.phone.toLowerCase().includes(m))});
+  $('csN').textContent=all.length||'';
+  const n=all.filter(c=>canText(c.phone)&&!onPhone(c)).length;$('csOut').textContent='To iPhone'+(n?' ('+n+')':'');
+  let L='';
+  $('csL').innerHTML=list.map(c=>{const k=(nrm(c.name)[0]||'#').toUpperCase(),l=/[A-Z]/.test(k)?k:'#',h=l!==L?`<div class="srh">${l}</div>`:'';L=l;
+    return h+`<button class="csr" data-id="${esc(c.id)}"><span><b>${esc(c.name)}</b><small>${esc(clLine(c))}</small></span></button>`}).join('')||
+    `<div class="srn">${all.length?'No clients match that.':'No clients yet. They’re added when you book someone, or tap From iPhone to bring in your contacts.'}</div>`;
+}
+$('csQ').addEventListener('input',()=>{drawClients();$('csL').scrollTop=0});
+$('csX').onclick=()=>closeOv('cls');
+$('bCls').onclick=()=>{closeOv('mnu');openClients()};
+$('csIn').onclick=()=>$('bCt').click();
+$('csAdd').onclick=()=>openClient('');
+$('csL').addEventListener('click',e=>{const b=e.target.closest('.csr');if(b)openClient(b.dataset.id)});
+let ceId='',ceArm=false;
+function openClient(id){
+  const c=id?Store.clients.get(id):{};if(!c)return;
+  ceId=id;ceArm=false;$('ceDel').classList.remove('arm');$('ceDel').textContent='Delete';$('ceDel').hidden=!id;$('ceT').textContent=id?'Edit client':'New client';
+  $('ceName').value=c.name||'';$('cePhone').value=c.phone||'';phMode(/@/.test(c.phone||''),'ce');
+  const sv=svName(c.service)||'',o=MENU.map(m=>m.n);if(sv&&!o.includes(sv))o.unshift(sv);
+  $('ceSvc').innerHTML='<option value="">None</option>'+o.map(n=>`<option>${esc(n)}</option>`).join('');$('ceSvc').value=sv;
+  $('cePrice').value=c.price||'';$('ceNotes').value=c.notes||'';$('ceNoText').checked=!!c.noText;
+  const t=todayIso(),f=x=>parse(x).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}),v=(c.visits||[]).map(x=>x.date).sort(),p=v.filter(x=>x<t).pop(),n=v.find(x=>x>=t);
+  $('ceV').textContent=[p?'Last visit: '+f(p):'',n?'Next: '+f(n):''].filter(Boolean).join(' · ');$('ceV').hidden=!(p||n);
+  openOv('cle');$('cle').firstElementChild.scrollTop=0;if(!id)$('ceName').focus();
+}
+$('ceX').onclick=()=>closeOv('cle');
+$('ceSave').onclick=async()=>{
+  const name=$('ceName').value.trim(),phone=$('cePhone').value.trim(),old=ceId?Store.clients.get(ceId):null;
+  if(!name){toast('Add a name first');return}
+  if(phone&&!canText(phone)){toast('That number or email doesn’t look complete');return}
+  const twin=stClients().find(c=>c.id!==ceId&&(nrm(c.name)===nrm(name)||(phone&&reach(c.phone)===reach(phone))));
+  if(twin&&!confirm(twin.name+(twin.phone?' ('+twin.phone+')':'')+' is already in your client list. Save this one too?'))return;
+  const b=old?keepSig({...old}):{id:newId(),stylist:S.stylist,visits:[]},sv=$('ceSvc').value;
+  const n={...b,name,phone,price:$('cePrice').value.trim(),notes:$('ceNotes').value.trim(),noText:$('ceNoText').checked,updated:Date.now()};
+  if(sv!==(svName(b.service)||'')){n.service=sv;const d=svFind(sv);if(d){const[A,W,F]=d.t;n.ph=W>0||F>0?[A,W,F]:null;n.dur=A+W+F}}
+  try{await putClient(n);const k=old?await carryOver(old,n):0;closeOv('cle');drawClients();toast(k?'Saved, and updated '+k+' upcoming appointment'+(k===1?'':'s'):'Saved')}catch(e){toast(errMsg(e))}
+};
+$('ceDel').onclick=async()=>{
+  if(!ceArm){ceArm=true;$('ceDel').classList.add('arm');$('ceDel').textContent='Tap again';return}
+  try{if(Store.mode==='db')await Store.db.collection('clients').doc(ceId).delete();else{delete Store.local.clients[ceId];saveLocal()}
+    Store.clients.delete(ceId);closeOv('cle');drawClients();toast('Client deleted. Their appointments stay.')}catch(e){toast(errMsg(e))}
+};
+/* send to iPhone contacts as a .vcf through the share sheet */
+let cxMode='new',cxOff=new Set();
+const cxList=()=>stClients().filter(c=>canText(c.phone)&&(cxMode==='all'||!onPhone(c)));
+const cxPick=()=>cxList().filter(c=>!cxOff.has(c.id));
+function drawCx(){
+  const l=cxList(),n=cxPick().length;
+  $('cxNew').classList.toggle('on',cxMode==='new');$('cxAll').classList.toggle('on',cxMode==='all');
+  $('cxI').textContent=l.length?'Tap Send, choose Contacts, then add them all. If you changed the number of someone already in your iPhone, it may add a second card for them, so edit that one in Contacts instead.':'';
+  $('cxT').hidden=!l.length;$('cxT').textContent=n?'Untick all':'Tick all';
+  $('cxL').innerHTML=l.map(c=>`<label class="csr"><input type="checkbox" data-id="${esc(c.id)}"${cxOff.has(c.id)?'':' checked'}><span><b>${esc(c.name)}</b><small>${esc(c.phone)}${c.xp&&!onPhone(c)?' · changed':''}</small></span></label>`).join('')||'<div class="srn">Nothing new to send. Your iPhone contacts are up to date with this list.</div>';
+  cxBtns();
+}
+function cxBtns(){const n=cxPick().length;$('cxGo').textContent=n?'Send '+n:'Send';$('cxGo').disabled=$('cxHave').disabled=!n;$('cxGo').style.opacity=$('cxHave').style.opacity=n?'':'.45';$('cxT').textContent=n?'Untick all':'Tick all'}
+$('csOut').onclick=()=>{cxMode='new';cxOff.clear();drawCx();openOv('clx')};
+$('cxX').onclick=()=>{closeOv('clx');drawClients()};
+$('cxNew').onclick=()=>{cxMode='new';cxOff.clear();drawCx()};
+$('cxAll').onclick=()=>{cxMode='all';cxOff.clear();drawCx()};
+$('cxT').onclick=()=>{if(cxPick().length)cxList().forEach(c=>cxOff.add(c.id));else cxOff.clear();const y=$('cxL').scrollTop;drawCx();$('cxL').scrollTop=y};
+$('cxL').addEventListener('change',e=>{const i=e.target.dataset.id;if(!i)return;e.target.checked?cxOff.delete(i):cxOff.add(i);cxBtns()});
+function toVcf(list){
+  const x=t=>String(t).replace(/[\r\n]+/g,' ').replace(/([\\,;])/g,'\\$1');
+  return list.map(c=>{const w=c.name.trim().split(/\s+/),ln=w.length>1?w.pop():'';
+    return['BEGIN:VCARD','VERSION:3.0','N:'+x(ln)+';'+x(w.join(' '))+';;;','FN:'+x(c.name.trim()),mailOf(c.phone)?'EMAIL;TYPE=INTERNET:'+mailOf(c.phone):'TEL;TYPE=CELL:'+x(c.phone),'END:VCARD'].join('\r\n')}).join('\r\n')+'\r\n';
+}
+const cxMark=l=>putClients(l.map(c=>({...c,xp:cSig(c)})));
+$('cxGo').onclick=async()=>{
+  const l=cxPick();if(!l.length)return;
+  const file=new File([toVcf(l)],'Clients-'+todayIso()+'.vcf',{type:'text/vcard'});
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file]});
+    else{const u=URL.createObjectURL(file),a=document.createElement('a');a.href=u;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+    if(confirm('Did '+(l.length===1?'the contact':'the contacts')+' get added to your iPhone?\n\nOK = yes, take them off this list. Cancel = not yet.'))await cxMark(l);
+    cxOff.clear();drawCx();drawClients();
+  }catch(e){if(!e||e.name!=='AbortError')toast('Couldn’t open the share screen. Please try again.')}
+};
+$('cxHave').onclick=async()=>{const l=cxPick();if(!l.length)return;if(!confirm('Mark '+l.length+' as already in your iPhone contacts? They won’t show here again unless you change them.'))return;try{await cxMark(l);cxOff.clear();drawCx();drawClients()}catch(e){toast(errMsg(e))}};
 $('bCtX').onclick=async()=>{
   if(Store.mode!=='local'){toast('This is for the phone version of the book');return}
   const st=S.stylist,gone=[...Store.clients.values()].filter(c=>c.stylist===st&&c.imp&&!(c.visits||[]).length);
@@ -1708,8 +1859,20 @@ html[data-style]:not([data-style="classic"]) .mm .mt{letter-spacing:.12em;font-w
 .srr .l1{display:flex;justify-content:space-between;gap:8px;font-size:16px}.srr .l1 span{color:var(--muted)}
 .srr .l2{font-size:14px;color:var(--muted);margin-top:2px}
 .srr:active{background:color-mix(in srgb,var(--g) 14%,transparent)}
+.clsh{height:92dvh;display:flex;flex-direction:column}
+.clsh>*{flex:none}.clsh .csl{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.clsh .srq{flex:none;width:100%;box-sizing:border-box}
+.sh-h h2 small{font-size:15px;color:var(--muted);margin-left:4px}
+.csb{display:flex;gap:8px;margin:10px 0 4px}
+.csb button{flex:1;border:0;border-radius:999px;background:var(--m-pc,var(--soft));color:var(--m-opc,var(--ink));font-weight:600;font-size:14px;padding:11px 4px;white-space:nowrap}
+.csr{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:10px 4px;color:var(--ink);min-height:54px}
+.csr:active{background:color-mix(in srgb,var(--g) 14%,transparent)}
+.csr span{flex:1;min-width:0}.csr b,.csr small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csr b{font-size:17px;font-weight:600}.csr small{font-size:14px;color:var(--muted);margin-top:2px}
+.csr input{width:22px;height:22px;flex:none;accent-color:var(--g)}
+.cxt{align-self:flex-start;border:0;background:none;padding:6px 2px;font-weight:600;text-decoration:underline;color:var(--ink)}
 .srn{padding:18px 4px;color:var(--muted)}
-.chip svg{display:block}.chips .chip[data-srch]{display:inline-flex;align-items:center;padding:6px 16px}
+.chip svg{display:block}.chips .chip[data-srch],.chips .chip[data-cls]{display:inline-flex;align-items:center;padding:6px 16px}
 html[data-style]:not([data-style="classic"]) .ov.top .sh{border-radius:0 0 28px 28px!important}
 html[data-style]:not([data-style="classic"]) .srq{border:0!important;background:var(--m-sch)!important}
 .pv .acts button{white-space:nowrap}.pv .acts #pvD{flex:1.3}.pv .acts .pri{flex:1.6}
