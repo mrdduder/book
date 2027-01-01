@@ -89,6 +89,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .mm.cur .mt{background:var(--ink);color:var(--paper)}
 .mg{display:grid;grid-template-columns:repeat(7,1fr);font-size:8px;line-height:1.4;text-align:center}
 .mg i{font-style:normal}
+.ms{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 .mg .dw{font-weight:700;font-size:6.5px}
 .mg .sel{font-weight:800;background:var(--g);color:#fff;border-radius:50%}
 .mg .td{text-decoration:underline}
@@ -638,7 +639,7 @@ function msHTML(){
   let h='';
   for(let o=-1;o<=1;o++){
     const f=new Date(d.getFullYear(),d.getMonth()+o,1),y=f.getFullYear(),m=f.getMonth(),n=new Date(y,m+1,0).getDate();
-    h+=`<div class="mm${o===0?' cur':''}"><div class="mt">${MONL[m]}</div><div class="mg">`+[...'SMTWTFS'].map(c=>`<i class="dw">${c}</i>`).join('');
+    h+=`<div class="mm${o===0?' cur':''}" data-y="${y}" data-m="${m}"><div class="mt">${MONL[m]}</div><div class="mg">`+[...'SMTWTFS'].map(c=>`<i class="dw">${c}</i>`).join('');
     for(let i=0;i<f.getDay();i++)h+='<i></i>';
     for(let k=1;k<=n;k++){const s=`${y}-${pad(m+1)}-${pad(k)}`;h+=`<i class="${vis.has(s)?'sel':s===t?'td':''}">${k}</i>`}
     h+='</div></div>';
@@ -1248,7 +1249,12 @@ function drawPicker(){
   for(let k=1;k<=n;k++){const s=`${P.y}-${pad(P.m+1)}-${pad(k)}`;h+=`<button data-d="${s}" class="${vis.has(s)?'sel':s===t?'td':''}">${k}</button>`}
   $('pkG').innerHTML=h;
 }
-$('ms').onclick=()=>{const d=parse(S.date);P={y:d.getFullYear(),m:d.getMonth()};drawPicker();openOv('pkr')};
+/* open the month that was tapped (nearest one for a tap between two); a keyboard or header press opens the current month */
+$('ms').onclick=e=>{
+  const d=parse(S.date);P={y:d.getFullYear(),m:d.getMonth()};
+  if(e.detail>0){let best=1e9;for(const el of $('ms').querySelectorAll('.mm')){const b=el.getBoundingClientRect(),x=Math.max(b.left-e.clientX,e.clientX-b.right,0);if(x<best){best=x;P={y:+el.dataset.y,m:+el.dataset.m}}}}
+  drawPicker();openOv('pkr');
+};
 $('pkP').onclick=()=>{P.m--;if(P.m<0){P.m=11;P.y--}drawPicker()};
 $('pkN').onclick=()=>{P.m++;if(P.m>11){P.m=0;P.y++}drawPicker()};
 $('pkG').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;S.date=b.dataset.d;closeOv('pkr');watch();render()});
