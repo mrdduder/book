@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Appointment Scheduler</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -302,7 +302,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .hint{font-size:13px;color:var(--muted);margin:0 0 12px;line-height:1.35}
 .sr{display:grid;grid-template-columns:78px 1fr 42px 42px 42px 22px;gap:6px;align-items:center;margin-bottom:8px}
 .sr.shd{font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;margin-bottom:4px}
-.sin{width:100%;min-width:0;border:1px solid var(--edge);background:var(--card);color:var(--ink);border-radius:8px;padding:9px 6px;font:inherit;font-size:15px}
+.sin{width:100%;min-width:0;border:1px solid var(--edge);background:var(--card);color:var(--ink);border-radius:8px;padding:9px 4px;font:inherit;font-size:16px}  /* under 16px, iPhone zooms the whole app in when tapped */
 .sr .sx{border:0;background:none;color:var(--muted);font-size:16px;padding:0}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#222;color:#fff;border-radius:999px;padding:10px 18px;font-size:15px;z-index:200;max-width:90vw}
 .toast[hidden]{display:none}
